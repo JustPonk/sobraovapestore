@@ -173,7 +173,7 @@ export default function Navbar() {
 							fill
 							priority
 							sizes="(max-width: 768px) 140px, 208px"
-							className="scale-75 object-cover object-[center_45%]"
+							className="scale-[0.86] object-cover object-[center_45%] sm:scale-75"
 						/>
 					</Link>
 				</div>

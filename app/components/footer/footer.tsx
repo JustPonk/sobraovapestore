@@ -17,7 +17,12 @@ const footerColumns = [
 			{ label: 'Sabores', href: '/tienda?filter=sabores' },
 			{ label: 'Promociones', href: '/tienda?filter=promociones' },
 		],
-		social: { platform: 'instagram', label: '@sobraovapestore', href: '#', icon: Instagram },
+		social: {
+			platform: 'instagram',
+			label: '@sobraostorepe',
+			href: 'https://www.instagram.com/sobraostorepe/',
+			icon: Instagram,
+		},
 	},
 	{
 		title: 'Ayuda',
@@ -27,7 +32,12 @@ const footerColumns = [
 			{ label: 'Pagos', href: '#contact' },
 			{ label: 'Seguimiento', href: '#contact' },
 		],
-		social: { platform: 'tiktok', label: '@Sobrao Vape Store', href: '#', icon: TikTokIcon },
+		social: {
+			platform: 'tiktok',
+			label: '@sobraostorepe',
+			href: 'https://www.tiktok.com/@sobraostorepe',
+			icon: TikTokIcon,
+		},
 	},
 	{
 		title: 'Empresa',
@@ -50,7 +60,7 @@ export default function Footer() {
 				{/* Logo + tagline */}
 				<div className="flex flex-col items-start gap-8 pb-10 sm:flex-row sm:items-center sm:gap-14 lg:gap-20">
 					<Image
-						src="/logosobrao.png"
+						src="/LOGO_SOBRAO_WHITE.png"
 						alt="Sobrao Vape Store"
 						width={340}
 						height={140}
@@ -104,7 +114,7 @@ export default function Footer() {
 								</li>
 								<li className="flex items-center gap-2">
 									<Phone className="h-4 w-4 shrink-0 text-[#b6a9ff]" />
-									<span>+51 999999999</span>
+									<span>+51 960 714 471</span>
 								</li>
 								<li className="flex items-center gap-2">
 									<Mail className="h-4 w-4 shrink-0 text-[#b6a9ff]" />

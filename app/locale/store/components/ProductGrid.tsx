@@ -114,7 +114,7 @@ export default function ProductGrid({ products, combos, activeFilter, searchQuer
 			</div>
 
 			{filteredItems.length ? (
-				<div className="mx-auto mt-5 grid w-full max-w-[80rem] grid-cols-2 justify-items-center gap-x-3 gap-y-10 px-2 sm:mt-7 sm:gap-x-5 sm:gap-y-12 sm:px-0 md:grid-cols-3 md:gap-x-6 md:gap-y-14">
+				<div className="mx-auto mt-9 grid w-full max-w-[80rem] grid-cols-2 justify-items-center gap-x-3 gap-y-10 px-2 sm:mt-7 sm:gap-x-5 sm:gap-y-12 sm:px-0 md:grid-cols-3 md:gap-x-6 md:gap-y-14">
 					{filteredItems.map((item) => (
 						<div key={`${item.type}-${item.data.id}`} className="w-full max-w-[24rem]">
 							{item.type === 'product' ? (

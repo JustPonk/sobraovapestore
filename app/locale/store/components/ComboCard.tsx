@@ -108,6 +108,16 @@ export default function ComboCard({ combo }: ComboCardProps) {
 								</h3>
 							</Link>
 							<div className="mt-3 flex items-end justify-between gap-3 px-3 pb-3">
+								<div className="min-w-0 text-left tabular-nums">
+									{combo.savings > 0 ? (
+										<span className="block text-xs font-semibold text-slate-400 line-through">
+											{formatPen(combo.componentTotal)}
+										</span>
+									) : null}
+									<span className="block text-lg font-black leading-none text-[#1f2a9b]">
+										{formatPen(combo.displayPrice)}
+									</span>
+								</div>
 								<button
 									type="button"
 									onClick={handleAddToCart}
@@ -121,16 +131,6 @@ export default function ComboCard({ combo }: ComboCardProps) {
 								>
 									<Plus className="h-5 w-5" strokeWidth={3} />
 								</button>
-								<div className="min-w-0 text-right tabular-nums">
-									{combo.savings > 0 ? (
-										<span className="block text-xs font-semibold text-slate-400 line-through">
-											{formatPen(combo.componentTotal)}
-										</span>
-									) : null}
-									<span className="block text-lg font-black leading-none text-[#1f2a9b]">
-										{formatPen(combo.displayPrice)}
-									</span>
-								</div>
 							</div>
 						</div>
 					</div>

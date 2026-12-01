@@ -156,6 +156,16 @@ export default function ProductCard({ product }: ProductCardProps) {
 							</h3>
 							</Link>
 							<div className="mt-3 flex items-end justify-between gap-3 px-3 pb-3">
+								<div className="min-w-0 text-left tabular-nums">
+									{previousPrice ? (
+										<span className="block text-xs font-semibold text-slate-400 line-through">
+											{formatPen(previousPrice)}
+										</span>
+									) : null}
+									<span className="block text-lg font-black leading-none text-[#1f2a9b]">
+										{formatPen(displayPrice)}
+									</span>
+								</div>
 								<button
 									type="button"
 									onClick={(event) => {
@@ -172,16 +182,6 @@ export default function ProductCard({ product }: ProductCardProps) {
 								>
 									<Plus className="h-5 w-5" strokeWidth={3} />
 								</button>
-								<div className="min-w-0 text-right tabular-nums">
-									{previousPrice ? (
-										<span className="block text-xs font-semibold text-slate-400 line-through">
-											{formatPen(previousPrice)}
-										</span>
-									) : null}
-									<span className="block text-lg font-black leading-none text-[#1f2a9b]">
-										{formatPen(displayPrice)}
-									</span>
-								</div>
 							</div>
 						</div>
 					</div>

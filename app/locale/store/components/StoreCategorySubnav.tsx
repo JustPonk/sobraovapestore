@@ -97,8 +97,8 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 				onClick={() => handleFilterChange(filter.key)}
 				className={`subnav-category-button group inline-flex shrink-0 rounded-md bg-transparent font-bold uppercase text-[#DEDCFF] [font-family:var(--font-satoshi)] ${
 					mobile
-						? 'h-9 w-[calc((100vw-1rem)/2.3)] items-center justify-center gap-2 px-3 text-[0.7rem] tracking-[0.025em] whitespace-nowrap transition-colors hover:bg-[#DEDCFF]/10'
-						: 'relative h-10 w-[165px] items-start justify-center overflow-hidden px-3 pt-1.5 text-[0.72rem] tracking-[0.06em] transition-[width,height,background-color] duration-300 hover:h-[144px] hover:w-[215px] hover:bg-[#DEDCFF]/10 lg:w-[200px] lg:hover:w-[255px]'
+						? 'h-9 w-auto items-center justify-center gap-2 px-4 text-[0.7rem] tracking-[0.025em] whitespace-nowrap transition-colors hover:bg-[#DEDCFF]/10'
+						: 'relative h-10 w-auto items-start justify-center overflow-hidden px-5 pt-1.5 text-[0.72rem] tracking-[0.06em] transition-[width,height,background-color] duration-300 hover:h-[144px] hover:w-[215px] hover:bg-[#DEDCFF]/10 lg:hover:w-[255px]'
 				}`}
 				aria-pressed={isActive}
 			>
@@ -159,7 +159,7 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 					}}
 					className="relative left-1/2 w-screen -translate-x-1/2 touch-pan-x overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
 				>
-					<div className="flex w-max gap-4">
+					<div className="flex w-max gap-3">
 						{mobileFilters.map((filter, index) => renderButton(filter, `${filter.key}-mobile-${index}`, true))}
 					</div>
 				</div>
