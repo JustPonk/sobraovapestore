@@ -58,6 +58,24 @@ a {
   }
 }
 
+@keyframes hero-cta-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 14px 34px rgba(255, 255, 255, 0.14);
+  }
+  50% {
+    transform: scale(1.045);
+    box-shadow: 0 0 26px rgba(255, 255, 255, 0.68), 0 16px 38px rgba(255, 255, 255, 0.24);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cta-breathe {
+    animation: hero-cta-breathe 2.8s ease-in-out infinite;
+  }
+}
+
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .subnav-category-button:hover .subnav-category-label {
     animation: subnav-category-label-float 1.5s ease-in-out infinite;
