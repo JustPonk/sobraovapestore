@@ -270,7 +270,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 	const [addresses, setAddresses] = useState<UserAddress[]>(
 		(initialAddresses as unknown as UserAddress[]) ?? []
 	)
-	const [yape, setYape] = useState(initialYapeAccount)
+	const yape = initialYapeAccount
 
 	const [addressMode, setAddressMode] = useState<'existing' | 'new' | 'guest'>('new')
 	const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
@@ -346,6 +346,14 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 		[placeState]
 	)
 	const placeError = useMemo(() => (placeState && !placeState.ok ? placeState.message : null), [placeState])
+	const deliveryDepartment = useMemo(() => {
+		if (addressMode === 'existing' && selectedAddressId) {
+			return addresses.find((address) => address.id === selectedAddressId)?.department ?? ''
+		}
+		return newAddress.department
+	}, [addressMode, addresses, newAddress.department, selectedAddressId])
+	const isLimaDepartment = deliveryDepartment.trim().toLocaleLowerCase('es-PE') === 'lima'
+	const shalomShippingPrice = isLimaDepartment ? 10 : 15
 
 	const [successRefreshed, setSuccessRefreshed] = useState(false)
 
@@ -1047,28 +1055,16 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 							Listo. Ahora realiza el pago con Yape
 						</p>
 						<div className="mt-7 mx-auto grid place-items-center rounded-[2rem] border-4 border-[#1f2a9b]/10 bg-white p-4 shadow-[0_20px_40px_rgba(31,42,155,0.1)] sm:max-w-[360px]">
-							{yape?.qr_image_url ? (
-								<div className="relative h-[280px] w-[280px]">
-									<Image
-										src={yape.qr_image_url}
-										alt="QR de Yape de Sobrao Vape"
-										fill
-										sizes="280px"
-										className="object-contain"
-										priority
-									/>
-								</div>
-							) : (
-								<div className="grid h-[280px] w-[280px] place-items-center rounded-[1.4rem] bg-[radial-gradient(circle,rgba(31,42,155,0.12),transparent_70%)] px-5 text-center">
-									<div className="space-y-2">
-										<p className="text-xs font-black uppercase tracking-[0.22em] text-[#1f2a9b]">Número Yape</p>
-										<p className="text-3xl font-black text-[#1f2a9b]">{yape?.phone || 'Configurar en panel'}</p>
-										<p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
-											Titular: {yape?.holder_name || 'Titular Sobrao'}
-										</p>
-									</div>
-								</div>
-							)}
+							<div className="relative h-[280px] w-[280px]">
+								<Image
+									src="/yape-qr.png"
+									alt="QR de Yape de Sobrao Vape"
+									fill
+									sizes="280px"
+									className="object-contain"
+									priority
+								/>
+							</div>
 						</div>
 						<div className="mt-7 mx-auto grid w-full max-w-[520px] gap-4">
 							<p className="text-sm font-bold uppercase tracking-[0.22em] text-slate-500">Monto exacto a pagar</p>
@@ -1095,28 +1091,40 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 					</div>
 
 					<div className="flex flex-col gap-5">
+						<div className="order-1 rounded-[1.6rem] bg-[#d9202a] px-5 py-5 text-left text-white shadow-[0_20px_42px_rgba(217,32,42,0.28)] sm:px-6">
+							<p className="text-xs font-black uppercase tracking-[0.26em] text-white/80">Envíos con Shalom</p>
+							<p className="mt-2 text-xl font-black sm:text-2xl">Costo de envío: S/ {shalomShippingPrice.toFixed(2)}</p>
+							<p className="mt-1 text-sm font-semibold leading-6 text-white/90">
+								{isLimaDepartment
+									? 'Tu entrega está dentro del departamento de Lima.'
+									: 'Tu entrega está fuera del departamento de Lima.'}
+							</p>
+						</div>
 						{initialWhatsapp ? (
+							<>
 							<a
 								href={`https://wa.me/${initialWhatsapp}?text=${encodeURIComponent(
-									`Hola Sobrao Vape, generé el pedido ${placed.order_number} por ${formatPEN(placed.total)} y quiero coordinar el envío.`
+									`Hola Sobrao Vape, generé el pedido ${placed.order_number} por ${formatPEN(placed.total)} y quiero seguimiento, recibir mi boleta y cotizar el envío.`
 								)}`}
 								target="_blank"
 								rel="noreferrer"
-								className="flex flex-1 flex-col items-center justify-center gap-4 rounded-[1.7rem] bg-[#25D366] px-6 py-10 text-center text-white shadow-[0_24px_60px_rgba(37,211,102,0.32)] transition hover:brightness-105"
+								className="relative order-4 mx-auto flex w-full max-w-[390px] items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-3.5 text-center text-white shadow-[0_16px_32px_rgba(37,211,102,0.28)] transition hover:brightness-105"
 							>
-								<svg viewBox="0 0 24 24" aria-hidden="true" className="h-14 w-14 fill-current">
+								<svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 shrink-0 fill-current">
 									<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.347-.347.52-.52.174-.174.232-.298.347-.497.115-.198.057-.371-.058-.52-.116-.148-.652-1.57-.893-2.148-.235-.564-.474-.487-.652-.497-.169-.008-.363-.01-.557-.01-.194 0-.51.073-.776.371-.267.297-1.018.995-1.018 2.427 0 1.432 1.042 2.815 1.188 3.012.146.198 2.05 3.13 4.965 4.393.694.3 1.235.479 1.657.613.696.221 1.33.19 1.83.115.559-.083 1.758-.719 2.006-1.413.248-.694.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347zM12.05 21.785h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.999-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884a9.82 9.82 0 0 1 6.988 2.898 9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.886 9.884zm8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z" />
 								</svg>
-								<span className="text-lg font-black uppercase tracking-[0.16em] sm:text-xl">
-									Coordinar envío por WhatsApp
+								<span className="text-sm font-black leading-5 sm:text-base">
+									Gestiona tu pedido directo con nuestros asesores!
 								</span>
-								<span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/90">
-									Escríbenos con tu número de pedido
-								</span>
+								<svg viewBox="0 0 24 24" aria-hidden="true" className="absolute bottom-2 right-2 h-7 w-7 fill-none stroke-white/95 stroke-[1.8]">
+									<path d="m8 3 9 8.1-5.1.8 2.2 5.2-2.5 1.1-2.2-5.2-3.3 3.9L8 3Z" fill="currentColor" stroke="currentColor" strokeLinejoin="round" />
+									<path d="m17.5 4.5 1.8-1.8M20 9h2.5M15.7 2.8V.5" strokeLinecap="round" />
+								</svg>
 							</a>
+							</>
 						) : null}
 
-						<div className="rounded-[1.6rem] border border-emerald-100 bg-emerald-50/70 px-5 py-5 text-left text-sm font-semibold leading-7 text-emerald-900 sm:text-base">
+						<div className="order-2 rounded-[1.6rem] border border-emerald-100 bg-emerald-50/70 px-5 py-5 text-left text-sm font-semibold leading-7 text-emerald-900 sm:text-base">
 							<p className="text-xs font-black uppercase tracking-[0.26em] text-emerald-700">Correo enviado</p>
 							<p className="mt-2">
 								Enviamos la confirmación de tu reserva a{' '}
@@ -1125,7 +1133,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 							</p>
 						</div>
 
-						<div className="rounded-[1.6rem] border border-indigo-100 bg-white px-5 py-4 text-left text-sm font-semibold leading-7 text-slate-700 sm:text-base">
+						<div className="order-3 rounded-[1.6rem] border border-indigo-100 bg-white px-5 py-4 text-left text-sm font-semibold leading-7 text-slate-700 sm:text-base">
 							<p>
 								<span className="font-black text-[#101010]">Pedido:</span>{' '}
 								<span className="text-[#1f2a9b]">{placed.order_number}</span>

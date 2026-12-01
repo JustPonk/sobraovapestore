@@ -10,6 +10,8 @@ import { getCurrentCart, getSupportWhatsappSetting, getYapeAccountSetting, listU
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
+const DEFAULT_SUPPORT_WHATSAPP = '51960714471'
+
 export const metadata: Metadata = {
 	title: 'Checkout | Sobrao Vape Store',
 	description: 'Finaliza tu compra en Sobrao Vape Store con pago Yape manual seguro.',
@@ -21,7 +23,7 @@ export default async function CheckoutPage() {
 	const addressesRes = await listUserAddressesServer().catch(() => ({ ok: true, data: [] }))
 	const whatsappRes = await getSupportWhatsappSetting().catch(() => ({ ok: true, data: null }))
 	const ya = yapeRes.ok ? yapeRes.data ?? null : null
-	const initialWhatsapp = whatsappRes.ok ? whatsappRes.data ?? null : null
+	const initialWhatsapp = whatsappRes.ok ? whatsappRes.data || DEFAULT_SUPPORT_WHATSAPP : DEFAULT_SUPPORT_WHATSAPP
 	const addresses = addressesRes.ok ? (addressesRes.data as unknown as Array<Record<string, unknown>>) ?? [] : []
 	const accountEmail = await createClient()
 		.then((supabase) => supabase.auth.getUser())

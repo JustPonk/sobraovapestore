@@ -1,14 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { BadgeCheck, Flame, ShieldCheck, Truck } from 'lucide-react'
+import Image from 'next/image'
 import { motion } from 'motion/react'
 
 const heroHighlights = [
-	{ label: 'Entrega rapida', icon: Truck },
-	{ label: 'Originales', icon: ShieldCheck },
-	{ label: 'Sabores top', icon: Flame },
-	{ label: 'Compra segura', icon: BadgeCheck },
+	{ label: 'Entrega rapida', icon: '/icons/HERO/ENTREGARAPIDA.png' },
+	{ label: 'Originales', icon: '/icons/HERO/ORIGINALES.png' },
+	{ label: 'Sabores top', icon: '/icons/HERO/SABORESTOP.png' },
+	{ label: 'Compra segura', icon: '/icons/HERO/COMPRASEGURA.png' },
 ]
 
 export const heroContentLayout = {
@@ -42,7 +42,7 @@ export const heroContentLayout = {
     highlightCard:
         'flex items-center justify-center gap-3 rounded-[14px] px-3 py-3 backdrop-blur-[2px] sm:px-4 sm:py-4',
     highlightIcon:
-        'inline-flex h-11 w-11 items-center justify-center rounded-[12px] border border-white/16 bg-white/10 text-white sm:h-12 sm:w-12',
+        'h-20 w-16 shrink-0 object-cover',
     highlightText: 'text-[1.05rem] uppercase leading-none text-[#DEDCFF] sm:text-[1.2rem] lg:text-[1.35rem] [font-family:var(--font-thunder)]',
 } as const
 
@@ -81,13 +81,15 @@ export default function HeroContent() {
 				className={heroContentLayout.highlightsGrid}
 			>
 				{heroHighlights.map((item) => {
-					const Icon = item.icon
-
 					return (
 						<div key={item.label} className={heroContentLayout.highlightCard}>
-							<span className={heroContentLayout.highlightIcon}>
-								<Icon className="h-5 w-5" />
-							</span>
+							<Image
+								src={item.icon}
+								alt=""
+								width={3910}
+								height={2882}
+								className={heroContentLayout.highlightIcon}
+							/>
 							<span className={heroContentLayout.highlightText}>{item.label}</span>
 						</div>
 					)

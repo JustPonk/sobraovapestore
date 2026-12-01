@@ -9,7 +9,7 @@ import { getStoredCart } from '@/app/locale/store/cartStorage'
 const floatingButtonClass =
 	'flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-[0_16px_28px_rgba(15,16,32,0.18)] transition hover:scale-[1.04] hover:shadow-[0_22px_34px_rgba(15,16,32,0.24)] sm:h-16 sm:w-16'
 
-const WHATSAPP_NUMBER = '51999999999'
+const WHATSAPP_NUMBER = '51960714471'
 const CART_LIQUID_FULL_AMOUNT = 200
 
 function FloatingIconButton({

@@ -168,12 +168,12 @@ export default function Navbar() {
 				>
 					<Link href="/" className="block h-full w-full">
 						<Image
-							src="/logosobrao.png"
+							src="/LOGO_SOBRAO_WHITE.png"
 							alt="Sobrao Vape Store"
 							fill
 							priority
 							sizes="(max-width: 768px) 140px, 208px"
-							className="object-contain object-left"
+							className="scale-75 object-cover object-[center_45%]"
 						/>
 					</Link>
 				</div>

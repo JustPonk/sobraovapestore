@@ -11,7 +11,7 @@ const frameClass = 'mx-auto w-full max-w-[1920px]'
 
 export default function SobraoMessage() {
 	return (
-		<section className={`${frameClass} py-10 sm:py-14`}>
+		<section className={`${frameClass} hidden py-10 sm:block sm:py-14`}>
 			{/* 👉 ADJUST HERE: aspect ratio per breakpoint. Taller on mobile so the
 			    title has room under the smoke; wider/shorter on desktop to match
 			    the banner shape in the mockup. No rounded corners / shadow here on

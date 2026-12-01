@@ -11,7 +11,7 @@ const iconMap = {
 	promociones: Star,
 	desechables: Cigarette,
 	equipos: Sparkles,
-	dispositivos: BatteryCharging,
+	recargables: BatteryCharging,
 	merchandising: Package,
 	'tips-sobrao': Info,
 } as const

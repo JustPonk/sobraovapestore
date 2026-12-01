@@ -8,7 +8,7 @@ export type StoreFilterKey =
 	| 'promociones'
 	| 'desechables'
 	| 'equipos'
-	| 'dispositivos'
+	| 'recargables'
 	| 'merchandising'
 	| 'tips-sobrao'
 
