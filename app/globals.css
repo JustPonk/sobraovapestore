@@ -70,7 +70,22 @@ a {
   }
 }
 
+@keyframes age-gate-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+	.age-gate-enter {
+		animation: age-gate-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+
   .hero-cta-breathe {
     animation: hero-cta-breathe 2.8s ease-in-out infinite;
   }

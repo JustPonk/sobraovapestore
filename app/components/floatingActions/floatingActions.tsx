@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import { Instagram } from 'lucide-react'
 
 import { getStoredCart } from '@/app/locale/store/cartStorage'
 
@@ -10,6 +11,7 @@ const floatingButtonClass =
 	'flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-[0_16px_28px_rgba(15,16,32,0.18)] transition hover:scale-[1.04] hover:shadow-[0_22px_34px_rgba(15,16,32,0.24)] sm:h-16 sm:w-16'
 
 const WHATSAPP_NUMBER = '51960714471'
+const INSTAGRAM_URL = 'https://www.instagram.com/sobraostorepe/'
 const CART_LIQUID_FULL_AMOUNT = 200
 
 function FloatingIconButton({
@@ -33,6 +35,20 @@ function FloatingIconButton({
 				className={iconClassName ?? 'h-[30px] w-[30px] object-contain'}
 			/>
 		</button>
+	)
+}
+
+function FloatingInstagramButton() {
+	return (
+		<a
+			aria-label="Visitar Instagram de Sobrao Vape Store"
+			href={INSTAGRAM_URL}
+			target="_blank"
+			rel="noreferrer"
+			className={`${floatingButtonClass} text-[#2B1F97]`}
+		>
+			<Instagram aria-hidden="true" className="h-full w-full p-2" strokeWidth={2.4} />
+		</a>
 	)
 }
 
@@ -149,9 +165,6 @@ export default function FloatingActions() {
 	return (
 		<>
 			<div className="fixed bottom-5 left-3 z-[70] flex flex-col gap-3 sm:bottom-7 sm:left-5 md:left-6 lg:left-8 xl:left-10">
-				<div className="hidden lg:block">
-					<FloatingIconButton label="Abrir chatbot" src="/icons/chatbot.svg" onClick={openChatbot} />
-				</div>
 				<FloatingIconButton
 					label="Chatear por WhatsApp"
 					src="/icons/whatsapp.svg"
@@ -160,10 +173,14 @@ export default function FloatingActions() {
 				/>
 			</div>
 
+			<div className="fixed bottom-5 right-3 z-[70] sm:bottom-7 sm:right-5 md:right-6 lg:hidden">
+				<FloatingInstagramButton />
+			</div>
+
 			<div className="fixed bottom-5 right-3 z-[70] hidden flex-col gap-3 sm:bottom-7 sm:right-5 md:right-6 lg:flex lg:left-auto lg:right-8 xl:right-10">
 				<FloatingIconButton label="Volver arriba" src="/icons/arrow-up.svg" onClick={scrollToTop} />
 				{/* TODO: confirmar función real del botón inferior derecho del mockup. */}
-				<CartLevelButton />
+				<FloatingInstagramButton />
 			</div>
 		</>
 	)

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import FloatingActions from './components/floatingActions/floatingActions'
+import AgeGate from './components/ageGate/AgeGate'
 import './globals.css'
 
 const satoshi = localFont({
@@ -23,8 +24,38 @@ const thunder = localFont({
 })
 
 export const metadata: Metadata = {
-	title: 'Sobrao Vape Store',
-	description: 'Tienda de vapeo con promociones, productos destacados y experiencia premium.',
+	metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com'),
+	title: {
+		default: 'Sobrao Vape Store | Vapes originales en Lima',
+		template: '%s | Sobrao Vape Store',
+	},
+	description:
+		'Tienda online de vapes originales en Lima. Descubre desechables, pods, recargables, promociones y entrega rápida.',
+	keywords: [
+		'Sobrao Vape Store',
+		'vapes Lima',
+		'vapes originales',
+		'vapes desechables',
+		'pods',
+		'vapes recargables',
+	],
+	alternates: { canonical: '/' },
+	openGraph: {
+		type: 'website',
+		locale: 'es_PE',
+		url: '/',
+		siteName: 'Sobrao Vape Store',
+		title: 'Sobrao Vape Store | Vapes originales en Lima',
+		description:
+			'Tienda online de vapes originales en Lima, con promociones y entrega rápida.',
+	},
+	twitter: {
+		card: 'summary',
+		title: 'Sobrao Vape Store | Vapes originales en Lima',
+		description:
+			'Tienda online de vapes originales en Lima, con promociones y entrega rápida.',
+	},
+	robots: { index: true, follow: true },
 }
 
 export default function RootLayout({
@@ -35,6 +66,7 @@ export default function RootLayout({
 	return (
 		<html lang="es" className={`${satoshi.variable} ${thunder.variable}`}>
 			<body className={satoshi.className}>
+				<AgeGate />
 				{children}
 				<FloatingActions />
 			</body>

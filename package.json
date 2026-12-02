@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "check": "next build"
+    "check": "next build --webpack"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.3",
