@@ -1,6 +1,6 @@
 'use client'
 
-import { BatteryCharging, Cigarette, Info, Package, Sparkles, Star } from 'lucide-react'
+import { BatteryCharging, Cigarette, Info, Package, ShoppingBag, Sparkles, Star } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
@@ -8,6 +8,7 @@ import type { StoreFilterKey } from '../data'
 import { storeFilters } from '../filters'
 
 const iconMap = {
+	tienda: ShoppingBag,
 	promociones: Star,
 	desechables: Cigarette,
 	equipos: Sparkles,

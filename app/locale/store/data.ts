@@ -5,6 +5,7 @@ import { createAdminClient } from '@/utils/supabase/admin'
 const IGV_MULTIPLIER = 1.18
 
 export type StoreFilterKey =
+	| 'tienda'
 	| 'promociones'
 	| 'desechables'
 	| 'equipos'

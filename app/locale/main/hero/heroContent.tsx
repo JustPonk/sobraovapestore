@@ -65,11 +65,11 @@ export default function HeroContent() {
 				</div>
 
 				<div className={heroContentLayout.buttonRow}>
-					<Link href="/tienda" className={heroContentLayout.primaryButton}>
+					<Link href="/tienda?filter=tienda" className={heroContentLayout.primaryButton}>
 						Encuentra tu vape
 					</Link>
 					<Link href="/tienda?filter=promociones" className={heroContentLayout.secondaryButton}>
-						Comprar ahora
+						Promociones
 					</Link>
 				</div>
 			</motion.div>

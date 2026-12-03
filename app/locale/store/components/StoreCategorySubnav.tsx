@@ -30,6 +30,7 @@ const subnavSalmonIconMap: Partial<Record<StoreFilterKey, string>> = {
 }
 
 const subnavDescriptions: Record<StoreFilterKey, string> = {
+	tienda: 'Todo nuestro cat\u00e1logo',
 	promociones: 'Ofertas especiales del momento',
 	desechables: 'Listos para disfrutar',
 	equipos: 'Pods compactos para tu día',

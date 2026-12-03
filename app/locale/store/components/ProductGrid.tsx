@@ -54,6 +54,8 @@ function matchQuery(item: CatalogItem, query: string): boolean {
 }
 
 function matchFilter(item: CatalogItem, activeFilter: StoreFilterKey, matchers: string[]): boolean {
+	if (activeFilter === 'tienda') return true
+
 	if (item.type === 'product') {
 		const product = item.data
 		if (activeFilter === 'promociones') {
