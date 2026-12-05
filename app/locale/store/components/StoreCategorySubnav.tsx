@@ -79,6 +79,10 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 	}, [])
 
 	const handleFilterChange = (filter: StoreFilterKey) => {
+		if (filter === 'tips-sobrao') {
+			router.push('/tips-sobrao')
+			return
+		}
 		const params = new URLSearchParams(window.location.search)
 		params.set('filter', filter)
 		router.replace(`${pathname}?${params.toString()}`, { scroll: false })
