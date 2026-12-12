@@ -23,6 +23,27 @@ const thunder = localFont({
 	display: 'swap',
 })
 
+const organizationStructuredData = {
+	'@context': 'https://schema.org',
+	'@type': 'OnlineStore',
+	'@id': 'https://sobraostore.com/#organization',
+	name: 'Sobrao Vape Store',
+	legalName: 'Sobrao Vape Store SAC',
+	url: 'https://sobraostore.com',
+	logo: 'https://sobraostore.com/logosobrao.png',
+	telephone: '+51960714471',
+	address: {
+		'@type': 'PostalAddress',
+		addressLocality: 'San Miguel',
+		addressRegion: 'Lima',
+		addressCountry: 'PE',
+	},
+	sameAs: [
+		'https://www.instagram.com/sobraostorepe/',
+		'https://www.tiktok.com/@sobraostorepe',
+	],
+}
+
 export const metadata: Metadata = {
 	metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com'),
 	title: {
@@ -66,6 +87,12 @@ export default function RootLayout({
 	return (
 		<html lang="es" className={`${satoshi.variable} ${thunder.variable}`}>
 			<body className={satoshi.className}>
+				<script
+					type="application/ld+json"
+					dangerouslySetInnerHTML={{
+						__html: JSON.stringify(organizationStructuredData).replace(/</g, '\\u003c'),
+					}}
+				/>
 				<AgeGate />
 				{children}
 				<FloatingActions />

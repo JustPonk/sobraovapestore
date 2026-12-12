@@ -40,6 +40,33 @@ export default async function ProductPage({ params }: ProductPageProps) {
 	}
 
 	const relatedProducts = await getRelatedProducts(product, 3)
+	const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com').replace(/\/$/, '')
+	const productUrl = `${siteUrl}/producto/${encodeURIComponent(product.slug)}`
+	const productStructuredData = {
+		'@context': 'https://schema.org',
+		'@type': 'Product',
+		name: product.name,
+		description: product.description ?? `${product.name} disponible en Sobrao Vape Store.`,
+		image: product.imageSrc ? [product.imageSrc] : undefined,
+		sku: product.variant?.sku,
+		brand: product.brandName ? { '@type': 'Brand', name: product.brandName } : undefined,
+		offers: {
+			'@type': 'Offer',
+			url: productUrl,
+			priceCurrency: 'PEN',
+			price: product.variant?.displayPrice ?? 0,
+			availability: product.hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+		},
+		...(product.reviewCount > 0
+			? {
+				aggregateRating: {
+					'@type': 'AggregateRating',
+					ratingValue: product.rating.toFixed(1),
+					reviewCount: product.reviewCount,
+				},
+			}
+			: {}),
+	}
 
 	return (
 		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(143,104,255,0.16),transparent_28%),linear-gradient(180deg,#f9f8ff_0%,#f5f3ff_40%,#ffffff_100%)] text-slate-900">
@@ -47,6 +74,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
 				<Navbar />
 			</div>
 			<StoreCategorySubnav activeFilter="tienda" />
+			<script
+				type="application/ld+json"
+				dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData).replace(/</g, '\\u003c') }}
+			/>
 
 			<main className="pt-28 sm:pt-32">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">

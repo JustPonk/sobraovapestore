@@ -37,6 +37,24 @@ export default async function ComboPage({ params }: ComboPageProps) {
 	if (!combo) {
 		notFound()
 	}
+	const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com').replace(/\/$/, '')
+	const comboUrl = `${siteUrl}/combo/${encodeURIComponent(combo.slug)}`
+	const comboStructuredData = {
+		'@context': 'https://schema.org',
+		'@type': 'Product',
+		name: combo.name,
+		description: combo.description ?? `${combo.name} disponible en Sobrao Vape Store.`,
+		image: combo.imageUrl ? [combo.imageUrl] : undefined,
+		sku: combo.sku,
+		brand: combo.brandName ? { '@type': 'Brand', name: combo.brandName } : undefined,
+		offers: {
+			'@type': 'Offer',
+			url: comboUrl,
+			priceCurrency: 'PEN',
+			price: combo.displayPrice,
+			availability: combo.hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+		},
+	}
 
 	return (
 		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(143,104,255,0.16),transparent_28%),linear-gradient(180deg,#f9f8ff_0%,#f5f3ff_40%,#ffffff_100%)] text-slate-900">
@@ -44,6 +62,10 @@ export default async function ComboPage({ params }: ComboPageProps) {
 				<Navbar />
 			</div>
 			<StoreCategorySubnav activeFilter="tienda" />
+			<script
+				type="application/ld+json"
+				dangerouslySetInnerHTML={{ __html: JSON.stringify(comboStructuredData).replace(/</g, '\\u003c') }}
+			/>
 
 			<main className="pt-28 sm:pt-32">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">
