@@ -189,10 +189,10 @@ export default function ProductCard({ product }: ProductCardProps) {
 					<div className="hidden flex-col gap-3 sm:flex">
 					<Link
 						href={`/producto/${encodeURIComponent(product.slug)}`}
-						className="block rounded-[1.3rem] bg-[#f3efff]/75 border border-white/50 px-4 py-3 space-y-3 transition hover:bg-[#efeaff]"
+						className="block rounded-[1.3rem] border border-white/50 bg-[#f3efff]/75 px-4 py-3 space-y-3 transition hover:bg-[#efeaff] sm:px-2"
 					>
 						<div className="flex items-end justify-between gap-3">
-							<h3 className="min-w-0 truncate text-xl font-black uppercase leading-tight text-[#121212]">
+							<h3 className="min-w-0 truncate text-xl font-black uppercase leading-tight text-[#121212] sm:text-[1.35rem] lg:text-2xl">
 								{[product.brandName, product.name].filter(Boolean).join(' ')}
 							</h3>
 							<span className="shrink-0 text-lg font-black text-[#1f2a9b] sm:text-xl">

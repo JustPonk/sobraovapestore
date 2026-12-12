@@ -73,6 +73,7 @@ export interface StoreProduct {
 	filterSlugs: string[]
 	metaLabel: string
 	isPromoted: boolean
+	importance: number
 	promotionLabel: string
 	rating: number
 	reviewCount: number
@@ -98,6 +99,7 @@ interface StoreRawProduct {
 	compare_at_price: number | null
 	price_includes_igv: boolean
 	is_promoted: boolean
+	importance: number
 	created_at: string | null
 	category: StoreRawCategory | StoreRawCategory[] | null
 	brand: StoreRawBrand | StoreRawBrand[] | null
@@ -330,6 +332,7 @@ function buildStoreProduct(product: StoreRawProduct): StoreProduct | null {
 		filterSlugs,
 		metaLabel,
 		isPromoted: Boolean(product.is_promoted),
+		importance: Number(product.importance) || 0,
 		promotionLabel,
 		rating,
 		reviewCount,
@@ -357,6 +360,7 @@ export async function getStoreProducts() {
 				compare_at_price,
 				price_includes_igv,
 				is_promoted,
+				importance,
 				created_at,
 				category:categories(name, slug),
 				brand:brands(name, slug),
@@ -390,6 +394,12 @@ export async function getStoreProducts() {
 	return rows
 		.map<StoreProduct | null>((product) => buildStoreProduct(product))
 		.filter((product): product is StoreProduct => Boolean(product))
+		.sort(
+			(left, right) =>
+				Number(right.isPromoted) - Number(left.isPromoted) ||
+				right.importance - left.importance ||
+				(right.createdAt ?? '').localeCompare(left.createdAt ?? '')
+		)
 }
 
 export async function getStoreProductBySlug(slug: string): Promise<StoreProduct | null> {
@@ -407,6 +417,7 @@ export async function getStoreProductBySlug(slug: string): Promise<StoreProduct 
 				compare_at_price,
 				price_includes_igv,
 				is_promoted,
+				importance,
 				created_at,
 				category:categories(name, slug),
 				brand:brands(name, slug),

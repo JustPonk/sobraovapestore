@@ -73,7 +73,12 @@ function matchFilter(item: CatalogItem, activeFilter: StoreFilterKey, matchers: 
 }
 
 function isPromotedItem(item: CatalogItem): boolean {
-	return item.type === 'product' && item.data.isPromoted
+	if (item.type === 'product') return item.data.isPromoted
+	return item.data.categorySlug === 'promociones' || item.data.filterSlugs.includes('promociones')
+}
+
+function getImportance(item: CatalogItem): number {
+	return item.type === 'product' ? item.data.importance : 0
 }
 
 export default function ProductGrid({ products, combos, activeFilter, searchQuery }: ProductGridProps) {
@@ -93,10 +98,14 @@ export default function ProductGrid({ products, combos, activeFilter, searchQuer
 		const filtered = allItems.filter((item) =>
 			matchFilter(item, activeFilter, activeFilterConfig.matchers)
 		)
-		if (activeFilter === 'promociones') return filtered
+		if (activeFilter === 'promociones') {
+			return filtered.sort((left, right) => getImportance(right) - getImportance(left))
+		}
 		// Los productos en promoción se muestran primero en su categoría real.
 		return filtered.sort(
-			(left, right) => Number(isPromotedItem(right)) - Number(isPromotedItem(left))
+			(left, right) =>
+				Number(isPromotedItem(right)) - Number(isPromotedItem(left)) ||
+				getImportance(right) - getImportance(left)
 		)
 	}, [activeFilter, activeFilterConfig.matchers, isSearching, products, combos, trimmedQuery])
 
