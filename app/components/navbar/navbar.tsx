@@ -32,11 +32,20 @@ export default function Navbar() {
 	const [isUserOpen, setIsUserOpen] = useState(false)
 	const [isScrolled, setIsScrolled] = useState<boolean>(false)
 	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+	const [isNavbarExpanded, setIsNavbarExpanded] = useState(false)
+	const [isLogoHovered, setIsLogoHovered] = useState(false)
+	const [isLogoVariantActive, setIsLogoVariantActive] = useState(false)
+	const [showLogoSlogan, setShowLogoSlogan] = useState(false)
 	const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
 	const [, startTransition] = useTransition()
 	const router = useRouter()
 
+	const navbarRef = useRef<HTMLElement | null>(null)
 	const userMenuRef = useRef<HTMLDivElement | null>(null)
+	const navbarExpandTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const logoHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const logoVariantTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const logoSloganTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const search = useNavbarSearch()
 	const pathname = usePathname()
 
@@ -139,6 +148,52 @@ export default function Navbar() {
 		}
 	}, [isHome])
 
+	useEffect(() => {
+		const header = navbarRef.current
+		if (!header) return
+
+		const syncSubnavOffset = () => {
+			document.documentElement.style.setProperty('--sobrao-navbar-height', `${header.getBoundingClientRect().height}px`)
+		}
+
+		syncSubnavOffset()
+		const observer = new ResizeObserver(syncSubnavOffset)
+		observer.observe(header)
+		return () => {
+			observer.disconnect()
+			document.documentElement.style.removeProperty('--sobrao-navbar-height')
+		}
+	}, [])
+
+	useEffect(() => () => {
+		if (navbarExpandTimerRef.current) clearTimeout(navbarExpandTimerRef.current)
+		if (logoHoverTimerRef.current) clearTimeout(logoHoverTimerRef.current)
+		if (logoVariantTimerRef.current) clearTimeout(logoVariantTimerRef.current)
+		if (logoSloganTimerRef.current) clearTimeout(logoSloganTimerRef.current)
+	}, [])
+
+	const handleLogoMouseEnter = () => {
+		if (navbarExpandTimerRef.current) clearTimeout(navbarExpandTimerRef.current)
+		if (logoHoverTimerRef.current) clearTimeout(logoHoverTimerRef.current)
+		if (logoVariantTimerRef.current) clearTimeout(logoVariantTimerRef.current)
+		if (logoSloganTimerRef.current) clearTimeout(logoSloganTimerRef.current)
+		navbarExpandTimerRef.current = setTimeout(() => setIsNavbarExpanded(true), 500)
+		logoHoverTimerRef.current = setTimeout(() => setIsLogoHovered(true), 1000)
+		logoVariantTimerRef.current = setTimeout(() => setIsLogoVariantActive(true), 2500)
+		logoSloganTimerRef.current = setTimeout(() => setShowLogoSlogan(true), 2000)
+	}
+
+	const handleLogoMouseLeave = () => {
+		if (navbarExpandTimerRef.current) clearTimeout(navbarExpandTimerRef.current)
+		if (logoHoverTimerRef.current) clearTimeout(logoHoverTimerRef.current)
+		if (logoVariantTimerRef.current) clearTimeout(logoVariantTimerRef.current)
+		if (logoSloganTimerRef.current) clearTimeout(logoSloganTimerRef.current)
+		setIsNavbarExpanded(false)
+		setIsLogoHovered(false)
+		setIsLogoVariantActive(false)
+		setShowLogoSlogan(false)
+	}
+
 	const openMobileSearch = () => {
 		setIsMobileMenuOpen(false)
 		search.toggleMobile()
@@ -151,6 +206,7 @@ export default function Navbar() {
 
 	return (
 		<header
+			ref={navbarRef}
 			className={`${navbarStyles.headerBase} ${
 				useSolidHeader ? navbarStyles.headerScrolled : navbarStyles.headerTop
 			}`}
@@ -158,24 +214,50 @@ export default function Navbar() {
 			<div
 				className={`${navbarStyles.container} ${
 					isScrolled ? navbarStyles.containerScrolled : navbarStyles.containerTop
-				}`}
+				} ${isNavbarExpanded ? '!py-4 md:!py-3.5' : ''}`}
 			>
 				{/* LEFT: logo only, pinned to the start of the row */}
 				<div
-					className={`${navbarStyles.logoWrapBase} ${
-						isScrolled ? navbarStyles.logoWrapScrolled : navbarStyles.logoWrapTop
-					}`}
+					className="relative flex min-w-0 items-start gap-3 md:gap-4"
+					onMouseEnter={handleLogoMouseEnter}
+					onMouseLeave={handleLogoMouseLeave}
 				>
-					<Link href="/" className="block h-full w-full">
+					<div
+						className={`${navbarStyles.logoWrapBase} ${
+							isScrolled ? navbarStyles.logoWrapScrolled : navbarStyles.logoWrapTop
+						} ${isLogoHovered ? 'navbar-logo-grow' : ''}`}
+					>
+					<Link
+						href="/"
+						className={`group block h-full w-full ${isLogoVariantActive ? 'logo-variants-active' : ''}`}
+						aria-label="Ir al inicio"
+					>
 						<Image
 							src="/LOGO_SOBRAO_WHITE.png"
 							alt="Sobrao Vape Store"
 							fill
 							priority
 							sizes="(max-width: 768px) 140px, 208px"
-							className="scale-[0.86] object-cover object-[center_45%] sm:scale-75"
+							className="logo-white-variant scale-[0.86] object-cover object-[center_45%] sm:scale-75"
+						/>
+						<Image
+							src="/LOGO-VARIANTE-CROMATICA.png"
+							alt=""
+							aria-hidden="true"
+							fill
+							priority
+							sizes="(max-width: 768px) 140px, 208px"
+							className="logo-chromatic-variant pointer-events-none scale-[0.86] object-cover object-[center_45%] sm:scale-75"
 						/>
 					</Link>
+					</div>
+					<span
+						className={`pointer-events-none absolute bottom-0 left-full ml-4 hidden whitespace-nowrap font-black italic tracking-[0.06em] text-[#DEDCFF] transition-[opacity,transform] duration-300 md:inline-block ${
+							showLogoSlogan ? 'translate-x-0 opacity-100' : '-translate-x-2 opacity-0'
+						}`}
+					>
+						SIN VUELTAS!
+					</span>
 				</div>
 
 				<SearchBar

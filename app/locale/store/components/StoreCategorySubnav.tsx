@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { ChevronUp, Store as StoreIcon } from 'lucide-react'
 
 import type { StoreFilterKey } from '../data'
 import { storeFilters } from '../filters'
@@ -42,8 +43,13 @@ const subnavDescriptions: Record<StoreFilterKey, string> = {
 export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubnavProps) {
 	const pathname = usePathname()
 	const router = useRouter()
+	const subnavRef = useRef<HTMLElement>(null)
 	const mobileRailRef = useRef<HTMLDivElement>(null)
 	const mobileRailPauseUntilRef = useRef(0)
+	const accordionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const [arrowX, setArrowX] = useState<number | null>(null)
+	const [arrowIsFloating, setArrowIsFloating] = useState(false)
+	const [expandedFilter, setExpandedFilter] = useState<StoreFilterKey | null>(null)
 
 	useEffect(() => {
 		if (!window.matchMedia('(max-width: 767px)').matches) return
@@ -78,14 +84,46 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 		return () => window.cancelAnimationFrame(frame)
 	}, [])
 
+	useEffect(() => () => {
+		if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
+	}, [])
+
+	const placeArrowAtCategory = (event: ReactMouseEvent<HTMLButtonElement>, mobile: boolean) => {
+		if (mobile || !subnavRef.current) return
+		const navBounds = subnavRef.current.getBoundingClientRect()
+		const buttonBounds = event.currentTarget.getBoundingClientRect()
+		const nextX = buttonBounds.left - navBounds.left + buttonBounds.width / 2
+		const isFirstPosition = arrowX === null
+		setArrowIsFloating(isFirstPosition)
+		setArrowX(nextX)
+	}
+
+	const handleCategoryMouseEnter = (
+		event: ReactMouseEvent<HTMLButtonElement>,
+		filter: StoreFilterKey,
+		mobile: boolean
+	) => {
+		placeArrowAtCategory(event, mobile)
+		if (mobile) return
+		if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
+		accordionTimerRef.current = setTimeout(() => setExpandedFilter(filter), 2000)
+	}
+
+	const handleCategoryMouseLeave = (mobile: boolean) => {
+		if (mobile) return
+		if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
+		setExpandedFilter(null)
+	}
+
 	const handleFilterChange = (filter: StoreFilterKey) => {
 		if (filter === 'tips-sobrao') {
 			router.push('/tips-sobrao')
 			return
 		}
-		const params = new URLSearchParams(window.location.search)
+		const isStoreRoute = pathname === '/tienda'
+		const params = new URLSearchParams(isStoreRoute ? window.location.search : '')
 		params.set('filter', filter)
-		router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+		router.replace(`/tienda?${params.toString()}`, { scroll: false })
 	}
 
 	const renderButton = (filter: (typeof storeFilters)[number], key: string, mobile = false) => {
@@ -93,50 +131,51 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 		const isPods = filter.key === 'equipos'
 		const iconSrc = subnavIconMap[filter.key]
 		const salmonIconSrc = subnavSalmonIconMap[filter.key]
-		const description = subnavDescriptions[filter.key]
+		const hasStoreIcon = filter.key === 'tienda'
 
 		return (
 			<button
 				key={key}
 				type="button"
+				onMouseEnter={(event) => handleCategoryMouseEnter(event, filter.key, mobile)}
+				onMouseLeave={() => handleCategoryMouseLeave(mobile)}
 				onClick={() => handleFilterChange(filter.key)}
 				className={`subnav-category-button group inline-flex shrink-0 rounded-md bg-transparent font-bold uppercase text-[#DEDCFF] [font-family:var(--font-satoshi)] ${
 					mobile
 						? 'h-9 w-auto items-center justify-center gap-2 px-4 text-[0.7rem] tracking-[0.025em] whitespace-nowrap transition-colors hover:bg-[#DEDCFF]/10'
-						: 'relative h-10 w-auto items-start justify-center overflow-hidden px-5 pt-1.5 text-[0.72rem] tracking-[0.06em] transition-[width,height,background-color] duration-300 hover:h-[144px] hover:w-[215px] hover:bg-[#DEDCFF]/10 lg:hover:w-[255px]'
+						: 'relative h-10 w-auto items-center justify-center overflow-visible px-5 text-[0.72rem] transition-colors duration-200 hover:bg-[#DEDCFF]/10'
 				}`}
 				aria-pressed={isActive}
 			>
-				<span className={`relative z-10 inline-flex items-center justify-center gap-1 ${mobile ? '' : `transition-transform duration-300 group-hover:translate-y-1.5 ${isPods ? 'group-hover:-translate-x-6' : ''}`}`}>
-					{iconSrc ? (
-					<span className={`relative shrink-0 transition-[width,height,transform] duration-300 ${isPods ? 'overflow-hidden' : ''} ${mobile ? 'h-6 w-6' : 'h-8 w-8 group-hover:h-20 group-hover:w-20 group-hover:-translate-x-4 group-hover:translate-y-2'}`}>
-						<Image
-							src={iconSrc}
-							alt=""
-							fill
-							sizes="(max-width: 767px) 24px, 80px"
-							className={`object-contain transition-opacity duration-150 ${isPods ? 'scale-[1.25] -translate-y-[10%] group-hover:scale-[1.4] group-hover:-translate-y-[12%]' : ''} ${salmonIconSrc ? 'group-hover:opacity-0' : ''}`}
-						/>
+					<span className="relative z-10 inline-flex items-center justify-center gap-1">
+					{iconSrc || hasStoreIcon ? (
+					<span className={`relative shrink-0 transition-transform duration-200 group-hover:scale-110 ${isPods ? 'overflow-hidden' : ''} ${mobile ? 'h-6 w-6' : 'h-8 w-8'}`}>
+						{iconSrc ? (
+							<Image
+								src={iconSrc}
+								alt=""
+								fill
+								sizes="(max-width: 767px) 24px, 80px"
+								className={`object-contain transition-opacity duration-150 ${isPods ? 'scale-[1.1]' : ''} ${salmonIconSrc ? 'group-hover:opacity-0' : ''}`}
+							/>
+						) : (
+							<StoreIcon className="h-full w-full scale-[0.68] text-[#DEDCFF] transition-colors duration-150 group-hover:text-[#FF4F79]" aria-hidden="true" />
+						)}
 						{salmonIconSrc ? (
 							<Image
 								src={salmonIconSrc}
 								alt=""
 								fill
 								sizes="80px"
-								className={`object-contain opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${isPods ? 'scale-[1.25] -translate-y-[10%] group-hover:scale-[1.4] group-hover:-translate-y-[12%]' : ''}`}
+							className={`object-contain opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${isPods ? 'scale-[1.1]' : ''}`}
 							/>
 						) : null}
 					</span>
 					) : null}
-					<span className={`relative ${mobile ? '' : 'flex flex-col items-start transition-transform duration-300 group-hover:-translate-x-3'}`}>
-						<span className="subnav-category-label origin-left font-bold transition-colors duration-200 group-hover:text-[#FF4F79] [font-family:var(--font-satoshi)]">
+					<span className={`relative ${mobile ? '' : 'flex flex-col items-start'}`}>
+						<span className="origin-left font-bold transition-colors duration-200 group-hover:text-[#FF4F79] [font-family:var(--font-satoshi)]">
 							{filter.label}
 						</span>
-						{mobile ? null : (
-							<span className="pointer-events-none absolute left-0 top-full mt-0.5 w-[9.5rem] text-left text-[0.64rem] font-medium normal-case leading-tight tracking-normal opacity-0 transition-[opacity,transform] duration-200 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100">
-								{description}
-							</span>
-						)}
 					</span>
 				</span>
 			</button>
@@ -148,7 +187,15 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 	return (
 		<nav
 			aria-label="Categorías de la tienda"
-			className="fixed inset-x-0 top-14 z-[55] border-b border-white/15 bg-[#0E0C33] shadow-[0_8px_18px_rgba(14,12,51,0.24)] sm:top-16"
+			ref={subnavRef}
+			className="fixed inset-x-0 z-[55] border-b border-white/15 bg-[#0E0C33] shadow-[0_8px_18px_rgba(14,12,51,0.24)]"
+			style={{ top: 'var(--sobrao-navbar-height, 4rem)' }}
+			onMouseLeave={() => {
+				setArrowX(null)
+				setArrowIsFloating(false)
+				if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
+				setExpandedFilter(null)
+			}}
 		>
 			<div className="mx-auto w-full max-w-[1920px] px-3 py-1 md:px-6 md:py-1.5 lg:px-8 xl:px-10">
 				<div
@@ -169,10 +216,29 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 					</div>
 				</div>
 
-				<div className="hidden min-w-max items-start justify-center gap-3 md:flex">
+				<div className="hidden min-w-max items-center justify-center gap-3 md:flex">
 					{storeFilters.map((filter) => renderButton(filter, filter.key))}
 				</div>
 			</div>
+			{arrowX !== null ? (
+				<span
+					aria-hidden="true"
+					style={{ left: `${arrowX}px` }}
+					onTransitionEnd={(event) => {
+						if (event.propertyName === 'left') setArrowIsFloating(true)
+					}}
+					className="pointer-events-none absolute bottom-[-52px] hidden -translate-x-1/2 text-[#FF4F79] transition-[left] duration-500 ease-out md:block"
+				>
+					<span className={arrowIsFloating ? 'relative block subnav-category-arrow-float' : 'relative block'}>
+						<ChevronUp className="h-14 w-14 drop-shadow-[0_3px_5px_rgba(14,12,51,0.22)]" strokeWidth={4.5} />
+						{expandedFilter ? (
+							<span className="subnav-description-bubble absolute left-1/2 top-[calc(100%-1.25rem)] z-20 block w-56 -translate-x-1/2 rounded-lg bg-[#FF4F79] px-4 py-3 text-center text-[0.88rem] font-bold normal-case leading-snug tracking-normal text-[#0E0C33] shadow-[0_12px_22px_rgba(14,12,51,0.25)] [font-family:var(--font-satoshi)]">
+								<span className="subnav-description-bubble-text">{subnavDescriptions[expandedFilter]}</span>
+							</span>
+						) : null}
+					</span>
+				</span>
+			) : null}
 		</nav>
 	)
 }
