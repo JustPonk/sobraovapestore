@@ -3,8 +3,9 @@
 import Navbar from '@/app/components/navbar/navbar'
 import HeroBG from './heroBG'
 import HeroContent from './heroContent'
+import type { HeroSlide } from './heroData'
 
-export default function Hero() {
+export default function Hero({ design }: { design: { desktopCount: number; mobileCount: number; slides: HeroSlide[] } }) {
   return (
     <>
       {/* Animacion levadiza anterior, por si se quiere reactivar:
@@ -27,7 +28,7 @@ export default function Hero() {
 
       <section id="about" className="w-full overflow-hidden bg-[#120f2b]">
         <div className="relative min-h-[640px] w-full lg:min-h-[640px]">
-          <HeroBG />
+		  <HeroBG design={design} />
           <HeroContent />
         </div>
       </section>
