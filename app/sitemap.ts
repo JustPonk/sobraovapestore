@@ -7,6 +7,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const staticRoutes: MetadataRoute.Sitemap = [
 		{ url: siteUrl, lastModified: now, changeFrequency: 'daily', priority: 1 },
 		{ url: `${siteUrl}/tienda`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+		{ url: `${siteUrl}/nosotros`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+		{ url: `${siteUrl}/contacto`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
 		{ url: `${siteUrl}/terminos-y-condiciones`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
 		{ url: `${siteUrl}/politica-de-privacidad`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
 	]

@@ -27,10 +27,10 @@ const footerColumns = [
 	{
 		title: 'Ayuda',
 		links: [
-			{ label: 'FAQ', href: '#faq' },
-			{ label: 'Envíos', href: '#contact' },
-			{ label: 'Pagos', href: '#contact' },
-			{ label: 'Seguimiento', href: '#contact' },
+			{ label: 'FAQ', href: '/contacto' },
+			{ label: 'Envíos', href: '/terminos-y-condiciones#envios-entregas' },
+			{ label: 'Pagos', href: '/terminos-y-condiciones#pagos' },
+			{ label: 'Seguimiento', href: '/contacto' },
 		],
 		social: {
 			platform: 'tiktok',
@@ -42,16 +42,17 @@ const footerColumns = [
 	{
 		title: 'Empresa',
 		links: [
-			{ label: 'Nosotros', href: '#nosotros' },
-			{ label: 'Privacidad', href: '#' },
-			{ label: 'Terminos', href: '#' },
-			{ label: 'Cambios', href: '#' },
+			{ label: 'Nosotros', href: '/nosotros' },
+			{ label: 'Privacidad', href: '/politica-de-privacidad' },
+			{ label: 'Términos', href: '/terminos-y-condiciones' },
+			{ label: 'Cambios', href: '/terminos-y-condiciones#cambios-devoluciones' },
 		],
 		social: { platform: 'facebook', label: 'Sobrao Vape Store', href: '#', icon: Facebook },
 	},
 ]
 
 const contactoSocial = { platform: 'linkedin', label: 'Sobrao Vape Store', href: '#', icon: Linkedin }
+const socialLinks = [...footerColumns.map((column) => column.social), contactoSocial]
 
 export default function Footer() {
 	return (
@@ -93,12 +94,7 @@ export default function Footer() {
 								</ul>
 							</div>
 
-							<Link
-								href={column.social.href}
-								className={`group items-center gap-3 ${
-									column.social.platform === 'facebook' ? 'hidden lg:flex' : 'flex'
-								}`}
-							>
+							<Link href={column.social.href} className="group flex items-center gap-3 lg:hidden">
 								<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#6b5bd6] transition group-hover:bg-[#8676ea] lg:h-14 lg:w-14">
 									<column.social.icon className="h-6 w-6 text-white lg:h-7 lg:w-7" />
 								</span>
@@ -132,7 +128,7 @@ export default function Footer() {
 							</ul>
 						</div>
 
-						<Link href={contactoSocial.href} className="group hidden items-center gap-2 lg:gap-3">
+						<Link href={contactoSocial.href} className="group hidden items-center gap-2 lg:hidden">
 							<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#6b5bd6] transition group-hover:bg-[#8676ea] lg:h-14 lg:w-14">
 								<contactoSocial.icon className="h-5 w-5 text-white lg:h-7 lg:w-7" />
 							</span>
@@ -156,6 +152,28 @@ export default function Footer() {
 							</span>
 							<span className="whitespace-nowrap text-xs italic text-white/85">{contactoSocial.label}</span>
 						</Link>
+					</div>
+				</div>
+
+				<div className="hidden border-t border-white/15 py-7 lg:flex lg:items-center lg:justify-between">
+					<p className="text-sm font-black uppercase tracking-[0.15em] text-[#b6a9ff]">Síguenos</p>
+					<div className="flex items-center gap-4">
+						{socialLinks.map((social) => {
+							const Icon = social.icon
+							return (
+								<Link
+									key={social.platform}
+									href={social.href}
+									aria-label={`Visitar ${social.platform} de Sobrao Vape Store`}
+									className="group flex h-12 w-12 items-center overflow-hidden rounded-full bg-[#6b5bd6] px-3 text-white transition-[width,background-color,transform] duration-300 ease-out hover:w-48 hover:bg-[#8676ea] hover:scale-[1.03]"
+								>
+									<Icon className="h-6 w-6 shrink-0" />
+									<span className="ml-3 whitespace-nowrap text-sm font-bold opacity-0 transition-opacity delay-75 duration-200 group-hover:opacity-100">
+										{social.label}
+									</span>
+								</Link>
+							)
+						})}
 					</div>
 				</div>
 

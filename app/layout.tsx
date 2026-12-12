@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import FloatingActions from './components/floatingActions/floatingActions'
 import AgeGate from './components/ageGate/AgeGate'
+import PublicCatalogWebMcpTool from './components/agent/PublicCatalogWebMcpTool'
 import './globals.css'
 
 const satoshi = localFont({
@@ -25,22 +26,37 @@ const thunder = localFont({
 
 const organizationStructuredData = {
 	'@context': 'https://schema.org',
-	'@type': 'OnlineStore',
-	'@id': 'https://sobraostore.com/#organization',
-	name: 'Sobrao Vape Store',
-	legalName: 'Sobrao Vape Store SAC',
-	url: 'https://sobraostore.com',
-	logo: 'https://sobraostore.com/logosobrao.png',
-	telephone: '+51960714471',
-	address: {
-		'@type': 'PostalAddress',
-		addressLocality: 'San Miguel',
-		addressRegion: 'Lima',
-		addressCountry: 'PE',
-	},
-	sameAs: [
-		'https://www.instagram.com/sobraostorepe/',
-		'https://www.tiktok.com/@sobraostorepe',
+	'@graph': [
+		{
+			'@type': 'Organization',
+			'@id': 'https://sobraostore.com/#organization',
+			name: 'Sobrao Vape Store',
+			legalName: 'Sobrao Vape Store SAC',
+			url: 'https://sobraostore.com',
+			logo: 'https://sobraostore.com/logosobrao.png',
+			telephone: '+51960714471',
+			address: {
+				'@type': 'PostalAddress',
+				addressLocality: 'San Miguel',
+				addressRegion: 'Lima',
+				addressCountry: 'PE',
+			},
+			sameAs: ['https://www.instagram.com/sobraostorepe/', 'https://www.tiktok.com/@sobraostorepe'],
+		},
+		{
+			'@type': 'OnlineStore',
+			'@id': 'https://sobraostore.com/#store',
+			name: 'Sobrao Vape Store',
+			url: 'https://sobraostore.com',
+			parentOrganization: { '@id': 'https://sobraostore.com/#organization' },
+		},
+		{
+			'@type': 'WebSite',
+			'@id': 'https://sobraostore.com/#website',
+			name: 'Sobrao Vape Store',
+			url: 'https://sobraostore.com',
+			inLanguage: 'es-PE',
+		},
 	],
 }
 
@@ -93,6 +109,7 @@ export default function RootLayout({
 						__html: JSON.stringify(organizationStructuredData).replace(/</g, '\\u003c'),
 					}}
 				/>
+				<PublicCatalogWebMcpTool />
 				<AgeGate />
 				{children}
 				<FloatingActions />

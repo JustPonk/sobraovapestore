@@ -65,9 +65,9 @@ export default function AgeGate() {
 
 				{gateState === 'denied' ? (
 					<>
-						<h1 id="age-gate-title" className="text-3xl uppercase leading-none text-white [font-family:var(--font-thunder)] sm:text-4xl">
+						<h2 id="age-gate-title" className="text-3xl uppercase leading-none text-white [font-family:var(--font-thunder)] sm:text-4xl">
 							Acceso restringido
-						</h1>
+						</h2>
 						<p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-white/85 sm:text-base">
 							Lo sentimos, esta web es exclusiva para personas mayores de 18 años.
 						</p>
@@ -75,9 +75,9 @@ export default function AgeGate() {
 				) : (
 					<>
 						<p className="text-xs font-bold uppercase tracking-[0.22em] text-[#DEDCFF]">Nos preocupamos por ti</p>
-						<h1 id="age-gate-title" className="mt-3 text-4xl uppercase leading-[0.9] text-white [font-family:var(--font-thunder)] sm:text-5xl">
+						<h2 id="age-gate-title" className="mt-3 text-4xl uppercase leading-[0.9] text-white [font-family:var(--font-thunder)] sm:text-5xl">
 							¿Eres mayor de edad?
-						</h1>
+						</h2>
 						<p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-white/85 sm:text-base">
 							Debes tener 18 años o más para ingresar y conocer nuestros productos.
 						</p>

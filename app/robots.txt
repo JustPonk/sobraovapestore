@@ -1,0 +1,12 @@
+User-Agent: *
+Allow: /
+Disallow: /carrito
+Disallow: /checkout
+Disallow: /iniciar-sesion
+Disallow: /registro
+Disallow: /mis-compras
+Disallow: /api/
+
+Content-Signal: search=yes, ai-train=no, ai-input=yes
+
+Sitemap: https://sobraostore.com/sitemap.xml

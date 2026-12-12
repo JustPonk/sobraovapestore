@@ -68,9 +68,36 @@ async function getPromotionCarouselItems(): Promise<PromoCarouselItem[]> {
 
 export default async function Content() {
         const promotionItems = await getPromotionCarouselItems().catch(() => [])
+		const promotionStructuredData = {
+			'@context': 'https://schema.org',
+			'@type': 'ItemList',
+			name: 'Promociones de Sobrao Vape Store',
+			itemListElement: promotionItems.map((item, index) => ({
+				'@type': 'ListItem',
+				position: index + 1,
+				item: {
+					'@type': 'Product',
+					name: item.name,
+					image: item.imageSrc,
+					offers: {
+						'@type': 'Offer',
+						price: item.currentPrice,
+						priceCurrency: 'PEN',
+						url: `https://sobraostore.com${item.href}`,
+						availability: 'https://schema.org/InStock',
+					},
+				},
+			})),
+		}
 
 	return (
 		<div className="w-full overflow-x-hidden bg-cover bg-center bg-no-repeat">
+			{promotionItems.length ? (
+				<script
+					type="application/ld+json"
+					dangerouslySetInnerHTML={{ __html: JSON.stringify(promotionStructuredData).replace(/</g, '\\u003c') }}
+				/>
+			) : null}
                         {promotionItems.length ? <PromotionsCarrusel items={promotionItems} /> : null}
 			<ClientSection />
 			<SobraoMessage />

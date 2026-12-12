@@ -100,7 +100,7 @@ export default function TermsPage() {
 							</li>
 						</ul>
 
-						<h2 className={H2}>4. Proceso de compra y método de pago (Yape)</h2>
+						<h2 id="pagos" className={H2}>4. Proceso de compra y método de pago (Yape)</h2>
 						<p className={P}>
 							Actualmente aceptamos como método de pago principal <strong>Yape</strong>. El
 							proceso de compra es el siguiente:
@@ -141,7 +141,7 @@ export default function TermsPage() {
 							</li>
 						</ul>
 
-						<h2 className={H2}>5. Envíos y entregas</h2>
+						<h2 id="envios-entregas" className={H2}>5. Envíos y entregas</h2>
 						<ul className={UL}>
 							<li className={LI}>
 								Realizamos envíos a nivel nacional (Perú) a través de courier autorizado.
@@ -171,7 +171,7 @@ export default function TermsPage() {
 							</li>
 						</ul>
 
-						<h2 className={H2}>6. Cambios, devoluciones y garantía</h2>
+						<h2 id="cambios-devoluciones" className={H2}>6. Cambios, devoluciones y garantía</h2>
 						<h3 className={H3}>6.1 Derecho de desistimiento (Código de Defensa del Consumidor)</h3>
 						<p className={P}>
 							Tienes derecho a desistir de la compra dentro de los <strong>7 días
