@@ -7,6 +7,7 @@ import Navbar from '@/app/components/navbar/navbar'
 import { getRelatedProducts, getStoreProductBySlug } from '@/app/locale/store/data'
 import ProductDetail from '@/app/locale/store/components/ProductDetail'
 import RelatedProducts from '@/app/locale/store/components/RelatedProducts'
+import StoreCategorySubnav from '@/app/locale/store/components/StoreCategorySubnav'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -45,6 +46,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 			<div className="fixed inset-x-0 top-0 z-[60]">
 				<Navbar />
 			</div>
+			<StoreCategorySubnav activeFilter="tienda" />
 
 			<main className="pt-28 sm:pt-32">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">

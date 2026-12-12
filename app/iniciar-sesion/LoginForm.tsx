@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { Eye, EyeOff } from 'lucide-react'
 
 import { createClient as createBrowserClient } from '@/utils/supabase/client'
 import { getRecaptchaSiteKey } from '@/utils/supabase/config'
@@ -16,6 +17,7 @@ export default function LoginForm() {
 	const search = useSearchParams()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
+	const [showPassword, setShowPassword] = useState(false)
 	const [pending, setPending] = useState(false)
 	const [, startTransition] = useTransition()
 	const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -157,16 +159,27 @@ export default function LoginForm() {
 				<span className="block text-xs font-black uppercase tracking-[0.22em] text-slate-600">
 					Contraseña <span className="text-rose-500">*</span>
 				</span>
+				<div className="relative">
 				<input
-					type="password"
+					type={showPassword ? 'text' : 'password'}
 					autoComplete="current-password"
 					value={password}
 					onChange={(e) => setPassword(e.target.value)}
-					className={fieldClass}
+					className={`${fieldClass} pr-12`}
 					placeholder="••••••••"
 					required
 					minLength={6}
 				/>
+					<button
+						type="button"
+						onClick={() => setShowPassword((visible) => !visible)}
+						aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+						aria-pressed={showPassword}
+						className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500 transition hover:text-[#1f2a9b] focus-visible:outline-none focus-visible:text-[#1f2a9b]"
+					>
+						{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+					</button>
+				</div>
 			</label>
 
 			{showRecover ? (

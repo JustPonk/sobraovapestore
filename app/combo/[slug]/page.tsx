@@ -6,6 +6,7 @@ import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
 import { getStoreComboBySlug } from '@/app/locale/store/data'
 import ComboDetail from '@/app/locale/store/components/ComboDetail'
+import StoreCategorySubnav from '@/app/locale/store/components/StoreCategorySubnav'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -42,6 +43,7 @@ export default async function ComboPage({ params }: ComboPageProps) {
 			<div className="fixed inset-x-0 top-0 z-[60]">
 				<Navbar />
 			</div>
+			<StoreCategorySubnav activeFilter="tienda" />
 
 			<main className="pt-28 sm:pt-32">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">

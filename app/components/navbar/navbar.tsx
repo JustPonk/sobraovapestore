@@ -22,7 +22,7 @@ const guestLinks = [
 ]
 
 const userLinks = [
-	{ label: 'Mis compras', href: '/mis-compras', disabled: true },
+	{ label: 'Mis compras', href: '/mis-compras' },
 	{ label: 'Beneficios', href: '/beneficios', disabled: true },
 ]
 
@@ -336,7 +336,7 @@ export default function Navbar() {
 									) : item.disabled ? (
 										<span
 											key={item.label}
-											className={`${navbarStyles.dropdownLink} cursor-default text-white/70 hover:bg-transparent`}
+											className="cursor-default rounded-[20px] px-4 py-3 text-sm font-bold uppercase tracking-[0.1em] text-white/70"
 										>
 											{item.label}
 										</span>

@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, Minus, Plus, ShoppingBag, Star } from 'lucide-react'
+import { ChevronDown, MessageCircle, Minus, Plus, ShoppingBag, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { upsertCartItem } from '../cartStorage'
@@ -26,17 +26,17 @@ function formatPen(value: number) {
 
 function RatingStars({ rating }: { rating: number }) {
 	return (
-		<div className="flex items-center gap-1 text-[#1f2a9b]">
+		<div className="flex items-center gap-0.5 text-[#1f2a9b]">
 			{Array.from({ length: 5 }).map((_, index) => {
 				const fillLevel = Math.max(0, Math.min(1, rating - index))
 				return (
 					<span key={index} className="relative inline-flex">
-						<Star className="h-6 w-6 text-[#c9c0ff]" fill="currentColor" />
+						<Star className="h-5 w-5 text-[#c9c0ff]" fill="currentColor" />
 						<span
 							className="absolute inset-0 overflow-hidden"
 							style={{ width: `${fillLevel * 100}%` }}
 						>
-							<Star className="h-6 w-6 text-[#1f2a9b]" fill="currentColor" />
+							<Star className="h-5 w-5 text-[#1f2a9b]" fill="currentColor" />
 						</span>
 					</span>
 				)
@@ -54,7 +54,7 @@ function variantOptionLabel(v: StoreVariantSummary): string {
 function SectionTitle({ label }: { label: string }) {
 	return (
 		<h2 className="flex items-center gap-2 text-2xl sm:text-3xl font-black uppercase text-[#1f2a9b]">
-			<Star className="h-6 w-6 shrink-0 text-[#1f2a9b]" fill="currentColor" />
+			<Star className="h-5 w-5 shrink-0 text-[#1f2a9b]" fill="currentColor" />
 			<span>{label}</span>
 		</h2>
 	)
@@ -67,6 +67,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 	const [qty, setQty] = useState(1)
 	const [isAdded, setIsAdded] = useState(false)
 	const [galleryPaused, setGalleryPaused] = useState(false)
+	const [isGalleryAutoPlayEnabled, setIsGalleryAutoPlayEnabled] = useState(true)
 	const [rotationKey, setRotationKey] = useState(0)
 	const isFirstVariantRender = useRef(true)
 
@@ -111,12 +112,12 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
 	// Reproduce la galería automáticamente (se detiene mientras el mouse está encima).
 	useEffect(() => {
-		if (galleryImages.length <= 1 || galleryPaused) return
+		if (galleryImages.length <= 1 || galleryPaused || !isGalleryAutoPlayEnabled) return
 		const id = window.setInterval(() => {
 			setActiveImageIndex((index) => (index + 1) % galleryImages.length)
 		}, 4000)
 		return () => window.clearInterval(id)
-	}, [galleryImages.length, galleryPaused, rotationKey])
+	}, [galleryImages.length, galleryPaused, isGalleryAutoPlayEnabled, rotationKey])
 
 	// Al cambiar de sabor, muestra la imagen de ese sabor y reinicia el ciclo.
 	useEffect(() => {
@@ -124,6 +125,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 			isFirstVariantRender.current = false
 			return
 		}
+		setIsGalleryAutoPlayEnabled(false)
 		const target = selectedVariant?.images[0]?.src
 		if (!target) return
 		const index = galleryImages.findIndex((image) => image.src === target)
@@ -298,7 +300,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
 					{/* PRECIO + COMPRA */}
 					<div className="grid grid-cols-1 gap-5 items-end">
-						<div className="text-6xl sm:text-7xl font-black text-[#1f2a9b] leading-none">
+						<div className="text-5xl sm:text-6xl font-black text-[#1f2a9b] leading-none">
 							{formatPen(displayPrice)}
 						</div>
 
@@ -371,11 +373,15 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 					{/* MEDIOS DE PAGO */}
 					<div className="space-y-4">
 						<SectionTitle label="Medios de pago" />
-						<div className="rounded-[1.6rem] bg-slate-200/80 border border-slate-300 px-6 py-12 sm:px-8 sm:py-14 flex items-center justify-center shadow-inner">
-							<span className="text-xs font-black uppercase tracking-[0.22em] text-slate-500">
-								Stripe · Yape · Plin · Transferencia
-							</span>
-						</div>
+						<a
+							href="https://wa.me/51960714471?text=Hola%20Sobrao%20Vape%2C%20quiero%20consultar%20sobre%20los%20medios%20de%20pago."
+							target="_blank"
+							rel="noreferrer"
+							className="flex w-full items-center justify-center gap-3 rounded-[1.25rem] bg-[#25D366] px-6 py-5 text-sm font-black uppercase tracking-[0.16em] text-white shadow-[0_12px_24px_rgba(37,211,102,0.22)] transition hover:bg-[#20bd5b]"
+						>
+							<MessageCircle className="h-5 w-5" fill="currentColor" />
+							Yape y/o WhatsApp
+						</a>
 					</div>
 
 					{/* BENEFICIOS ENVÍO */}

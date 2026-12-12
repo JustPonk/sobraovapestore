@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { Eye, EyeOff } from 'lucide-react'
 
 import { getRecaptchaSiteKey } from '@/utils/supabase/config'
 import { useRecaptcha } from '@/app/hooks/useRecaptcha'
@@ -14,6 +15,7 @@ export default function RegisterForm() {
 	const [fullName, setFullName] = useState('')
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
+	const [showPassword, setShowPassword] = useState(false)
 	const [terms, setTerms] = useState(false)
 	const [privacy, setPrivacy] = useState(false)
 	const [pending, setPending] = useState(false)
@@ -177,16 +179,27 @@ export default function RegisterForm() {
 				<span className="block text-xs font-black uppercase tracking-[0.22em] text-slate-600">
 					Contraseña (mín. 6 caracteres) <span className="text-rose-500">*</span>
 				</span>
+				<div className="relative">
 				<input
-					type="password"
+					type={showPassword ? 'text' : 'password'}
 					autoComplete="new-password"
 					value={password}
 					onChange={(e) => setPassword(e.target.value)}
-					className={fieldClass}
+					className={`${fieldClass} pr-12`}
 					placeholder="••••••••"
 					required
 					minLength={6}
 				/>
+					<button
+						type="button"
+						onClick={() => setShowPassword((visible) => !visible)}
+						aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+						aria-pressed={showPassword}
+						className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500 transition hover:text-[#1f2a9b] focus-visible:outline-none focus-visible:text-[#1f2a9b]"
+					>
+						{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+					</button>
+				</div>
 			</label>
 
 			<div className="space-y-2 pt-1">

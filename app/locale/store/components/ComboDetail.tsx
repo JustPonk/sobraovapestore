@@ -32,17 +32,17 @@ function formatPen(value: number) {
 
 function RatingStars({ rating }: { rating: number }) {
 	return (
-		<div className="flex items-center gap-1 text-[#1f2a9b]">
+		<div className="flex items-center gap-0.5 text-[#1f2a9b]">
 			{Array.from({ length: 5 }).map((_, index) => {
 				const fillLevel = Math.max(0, Math.min(1, rating - index))
 				return (
 					<span key={index} className="relative inline-flex">
-						<Star className="h-6 w-6 text-[#c9c0ff]" fill="currentColor" />
+						<Star className="h-5 w-5 text-[#c9c0ff]" fill="currentColor" />
 						<span
 							className="absolute inset-0 overflow-hidden"
 							style={{ width: `${fillLevel * 100}%` }}
 						>
-							<Star className="h-6 w-6 text-[#1f2a9b]" fill="currentColor" />
+							<Star className="h-5 w-5 text-[#1f2a9b]" fill="currentColor" />
 						</span>
 					</span>
 				)
@@ -60,7 +60,7 @@ function variantOptionLabel(v: StoreVariantSummary): string {
 function SectionTitle({ label }: { label: string }) {
 	return (
 		<h2 className="flex items-center gap-2 text-2xl sm:text-3xl font-black uppercase text-[#1f2a9b]">
-			<Star className="h-6 w-6 shrink-0 text-[#1f2a9b]" fill="currentColor" />
+			<Star className="h-5 w-5 shrink-0 text-[#1f2a9b]" fill="currentColor" />
 			<span>{label}</span>
 		</h2>
 	)
@@ -322,7 +322,7 @@ export default function ComboDetail({ combo }: ComboDetailProps) {
 					{/* PRECIO + COMPRA */}
 					<div className="grid grid-cols-1 gap-5 items-end">
 						<div className="flex items-end gap-4">
-							<span className="text-6xl sm:text-7xl font-black text-[#1f2a9b] leading-none">
+							<span className="text-5xl sm:text-6xl font-black text-[#1f2a9b] leading-none">
 								{formatPen(combo.displayPrice)}
 							</span>
 							{combo.savings > 0 ? (
