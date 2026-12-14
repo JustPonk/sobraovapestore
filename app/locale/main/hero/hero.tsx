@@ -27,7 +27,7 @@ export default function Hero({ design }: { design: { desktopCount: number; mobil
       </div>
 
       <section id="about" className="w-full overflow-hidden bg-[#120f2b]">
-        <div className="relative min-h-[640px] w-full lg:min-h-[640px]">
+        <div className="relative min-h-[700px] w-full lg:min-h-[820px]">
 		  <HeroBG design={design} />
           <HeroContent />
         </div>

@@ -28,9 +28,25 @@ const userLinks = [
 
 type AccountLink = { label: string; href: string; disabled?: boolean; action?: 'signOut' }
 
+function secondsUntilLimaMidnight() {
+	const limaNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Lima' }))
+	const midnight = new Date(limaNow)
+	midnight.setHours(24, 0, 0, 0)
+	return Math.max(0, Math.floor((midnight.getTime() - limaNow.getTime()) / 1000))
+}
+
+function formatCountdown(totalSeconds: number) {
+	const hours = Math.floor(totalSeconds / 3600)
+	const minutes = Math.floor((totalSeconds % 3600) / 60)
+	const seconds = totalSeconds % 60
+	return [hours, minutes, seconds].map((unit) => String(unit).padStart(2, '0')).join(':')
+}
+
 export default function Navbar() {
 	const [isUserOpen, setIsUserOpen] = useState(false)
 	const [isScrolled, setIsScrolled] = useState<boolean>(false)
+	const [isPromoVisible, setIsPromoVisible] = useState(true)
+	const [promoSeconds, setPromoSeconds] = useState(0)
 	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 	const [isNavbarExpanded, setIsNavbarExpanded] = useState(false)
 	const [isLogoHovered, setIsLogoHovered] = useState(false)
@@ -132,12 +148,18 @@ export default function Navbar() {
 	}, [])
 
 	useEffect(() => {
-		if (!isHome) {
-			setIsScrolled(true)
-			return
-		}
 		const handleScroll = () => {
-			setIsScrolled(window.scrollY > 8)
+			const atTop = window.scrollY <= 8
+			setIsPromoVisible(atTop)
+			if (!isHome) {
+				setIsScrolled(true)
+				return
+			}
+			if (atTop) {
+				setIsScrolled(false)
+				return
+			}
+			setIsScrolled(true)
 		}
 
 		handleScroll()
@@ -147,6 +169,13 @@ export default function Navbar() {
 			window.removeEventListener('scroll', handleScroll)
 		}
 	}, [isHome])
+
+	useEffect(() => {
+		const updateCountdown = () => setPromoSeconds(secondsUntilLimaMidnight())
+		updateCountdown()
+		const timer = window.setInterval(updateCountdown, 1000)
+		return () => window.clearInterval(timer)
+	}, [])
 
 	useEffect(() => {
 		const header = navbarRef.current
@@ -211,6 +240,25 @@ export default function Navbar() {
 				useSolidHeader ? navbarStyles.headerScrolled : navbarStyles.headerTop
 			}`}
 		>
+			<div
+				className={`overflow-hidden bg-[#FF4F79] transition-[max-height,opacity,transform] duration-700 ease-out ${
+					isPromoVisible
+						? 'max-h-11 translate-y-0 opacity-100'
+						: 'pointer-events-none max-h-0 -translate-y-full opacity-0'
+				}`}
+			>
+				<Link
+					href="/tienda?filter=promociones"
+					className="mx-auto flex h-10 w-full max-w-[1920px] items-center justify-center gap-2 px-3 text-center text-[0.65rem] font-black uppercase tracking-[0.12em] text-[#0E0C33] transition hover:bg-white/15 sm:text-xs"
+					aria-label="Ver promociones vigentes"
+				>
+					<span>Promociones terminan en</span>
+					<span className="rounded-md bg-[#0E0C33] px-2 py-1 font-mono text-[0.72rem] tracking-[0.1em] text-[#DEDCFF] sm:text-sm">
+						{formatCountdown(promoSeconds)}
+					</span>
+					<span className="hidden sm:inline">Ver promociones →</span>
+				</Link>
+			</div>
 			<div
 				className={`${navbarStyles.container} ${
 					isScrolled ? navbarStyles.containerScrolled : navbarStyles.containerTop

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'motion/react'
@@ -161,10 +161,10 @@ export default function PromotionsCarousel({ items, prevArrowSrc, nextArrowSrc }
 	const loopedItems = buildLoopedItems(items)
 	const [index, setIndex] = useState(() => Math.floor(loopedItems.length / 2))
 	const [previousIndex, setPreviousIndex] = useState<number | null>(null)
+	const sectionRef = useRef<HTMLElement>(null)
+	const [isInView, setIsInView] = useState(false)
 
-	if (loopedItems.length === 0) return null
-
-	const goTo = (direction: 'prev' | 'next') => {
+	const goTo = useCallback((direction: 'prev' | 'next') => {
 		setIndex((current) => {
 			const next = direction === 'next' ? current + 1 : current - 1
 			const nextIndex = Math.min(Math.max(next, VISIBLE_RADIUS), loopedItems.length - 1 - VISIBLE_RADIUS)
@@ -174,7 +174,37 @@ export default function PromotionsCarousel({ items, prevArrowSrc, nextArrowSrc }
 
 			return nextIndex
 		})
-	}
+	}, [loopedItems.length])
+
+	useEffect(() => {
+		const section = sectionRef.current
+		if (!section) return
+
+		const observer = new IntersectionObserver(
+			([entry]) => setIsInView(entry.isIntersecting),
+			{ threshold: 0.38 }
+		)
+		observer.observe(section)
+		return () => observer.disconnect()
+	}, [])
+
+	useEffect(() => {
+		if (!isInView || loopedItems.length < 2) return
+
+		// Deja un instante para que la persona vea la tarjeta central y luego
+		// comienza el recorrido automático de promociones.
+		let interval: number | null = null
+		const startTimer = window.setTimeout(() => {
+			interval = window.setInterval(() => goTo('next'), 3400)
+		}, 900)
+
+		return () => {
+			window.clearTimeout(startTimer)
+			if (interval) window.clearInterval(interval)
+		}
+	}, [goTo, isInView, loopedItems.length])
+
+	if (loopedItems.length === 0) return null
 
 	const windowSlots: { position: number; offset: number; item: PromoCarouselItem }[] = []
 	for (let offset = -VISIBLE_RADIUS; offset <= VISIBLE_RADIUS; offset++) {
@@ -184,7 +214,7 @@ export default function PromotionsCarousel({ items, prevArrowSrc, nextArrowSrc }
 	}
 
         return (
-                <section className="mx-auto w-full max-w-none px-0 py-14 sm:max-w-[80rem] sm:px-5 md:px-6 lg:px-8 xl:px-10">
+		<section ref={sectionRef} className="mx-auto w-full max-w-none px-0 py-14 sm:max-w-[80rem] sm:px-5 md:px-6 lg:px-8 xl:px-10">
 			<div className="flex flex-col items-center gap-1 pb-6 text-center sm:pb-8 lg:pb-14">
 				<p className="text-lg font-bold text-slate-500">Lo más vendido en</p>
 				<div className="flex items-center gap-3">

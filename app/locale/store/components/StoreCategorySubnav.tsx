@@ -10,6 +10,7 @@ import { storeFilters } from '../filters'
 
 interface StoreCategorySubnavProps {
 	activeFilter: StoreFilterKey
+	visible?: boolean
 }
 
 const subnavIconMap: Partial<Record<StoreFilterKey, string>> = {
@@ -40,7 +41,7 @@ const subnavDescriptions: Record<StoreFilterKey, string> = {
 	'tips-sobrao': 'Guías para vapear mejor',
 }
 
-export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubnavProps) {
+export default function StoreCategorySubnav({ activeFilter, visible = true }: StoreCategorySubnavProps) {
 	const pathname = usePathname()
 	const router = useRouter()
 	const subnavRef = useRef<HTMLElement>(null)
@@ -188,7 +189,11 @@ export default function StoreCategorySubnav({ activeFilter }: StoreCategorySubna
 		<nav
 			aria-label="Categorías de la tienda"
 			ref={subnavRef}
-			className="fixed inset-x-0 z-[55] border-b border-white/15 bg-[#0E0C33] shadow-[0_8px_18px_rgba(14,12,51,0.24)]"
+			className={`fixed inset-x-0 z-[55] border-b border-white/15 bg-[#0E0C33] shadow-[0_8px_18px_rgba(14,12,51,0.24)] transition-[opacity,transform] duration-300 ease-out ${
+				visible
+					? 'translate-y-0 opacity-100'
+					: 'pointer-events-none -translate-y-3 opacity-0'
+			}`}
 			style={{ top: 'var(--sobrao-navbar-height, 4rem)' }}
 			onMouseLeave={() => {
 				setArrowX(null)

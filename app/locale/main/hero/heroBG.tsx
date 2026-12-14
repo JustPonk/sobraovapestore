@@ -42,8 +42,40 @@ export default function HeroBG({ design }: { design: { desktopCount: number; mob
 		<div className="absolute inset-0 z-[15] lg:hidden" onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null }} onTouchEnd={(event) => handleTouchEnd(event.changedTouches[0]?.clientX ?? 0)} />
 		<AnimatePresence initial={false}><motion.div key={`mobile-bg-${mobile.position}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} className="absolute inset-0 lg:hidden"><Image src={mobileBackground} alt="" fill priority sizes="100vw" className="object-cover" /></motion.div></AnimatePresence>
 		<AnimatePresence initial={false}><motion.div key={`desktop-bg-${desktop.position}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} className="absolute inset-0 hidden lg:block"><Image src={desktopBackground} alt="Sobrao hero" fill priority sizes="100vw" className="object-cover" /></motion.div></AnimatePresence>
-		<AnimatePresence initial={false}>{mobileItem ? <motion.div key={`mobile-item-${mobile.position}`} initial={{ opacity: 0 }} animate={{ opacity: 1, y: [0, -10, 0] }} exit={{ opacity: 0 }} transition={{ ...fade, y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' } }} className="pointer-events-none absolute left-1/2 top-[37%] z-10 h-[310px] w-[222px] -translate-x-1/2 -translate-y-1/2 select-none lg:hidden" aria-hidden="true"><Image src={mobileItem} alt="" fill priority sizes="300px" className="object-contain" /></motion.div> : null}</AnimatePresence>
-		<AnimatePresence initial={false}>{desktopItem ? <motion.div key={`desktop-item-${desktop.position}`} initial={{ opacity: 0 }} animate={{ opacity: 1, y: [0, -10, 0] }} exit={{ opacity: 0 }} transition={{ ...fade, y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' } }} className="pointer-events-none absolute inset-0 z-10 hidden select-none lg:block" aria-hidden="true"><Image src={desktopItem} alt="" fill priority sizes="100vw" className="object-cover" /></motion.div> : null}</AnimatePresence>
+		<AnimatePresence initial={false}>
+			{mobileItem ? (
+				<motion.div
+					key={`mobile-item-${mobile.position}`}
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					exit={{ opacity: 0 }}
+					transition={fade}
+					className="pointer-events-none absolute left-1/2 top-[37%] z-10 h-[310px] w-[222px] -translate-x-1/2 -translate-y-1/2 select-none lg:hidden"
+					aria-hidden="true"
+				>
+					<div className="hero-item-float relative h-full w-full">
+						<Image src={mobileItem} alt="" fill priority sizes="300px" className="object-contain" />
+					</div>
+				</motion.div>
+			) : null}
+		</AnimatePresence>
+		<AnimatePresence initial={false}>
+			{desktopItem ? (
+				<motion.div
+					key={`desktop-item-${desktop.position}`}
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					exit={{ opacity: 0 }}
+					transition={fade}
+					className="pointer-events-none absolute inset-0 z-10 hidden select-none lg:block"
+					aria-hidden="true"
+				>
+					<div className="hero-item-float relative h-full w-full">
+						<Image src={desktopItem} alt="" fill priority sizes="100vw" className="object-cover" />
+					</div>
+				</motion.div>
+			) : null}
+		</AnimatePresence>
 		{desktopSlides.length > 1 ? <>
 			<button type="button" aria-label="Slide anterior" onClick={() => changeDesktopSlide(-1)} className="absolute left-7 top-1/2 z-30 hidden h-12 w-12 -translate-y-1/2 items-center justify-center text-white/35 transition-all duration-200 hover:text-white/90 hover:drop-shadow-[0_0_10px_rgba(255,255,255,0.72)] lg:flex"><ChevronLeft className="h-7 w-7" /></button>
 			<button type="button" aria-label="Siguiente slide" onClick={() => changeDesktopSlide(1)} className="absolute right-7 top-1/2 z-30 hidden h-12 w-12 -translate-y-1/2 items-center justify-center text-white/35 transition-all duration-200 hover:text-white/90 hover:drop-shadow-[0_0_10px_rgba(255,255,255,0.72)] lg:flex"><ChevronRight className="h-7 w-7" /></button>

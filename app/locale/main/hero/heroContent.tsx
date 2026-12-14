@@ -15,7 +15,7 @@ export const heroContentLayout = {
     // Contenedor principal del contenido del hero
     // Ajustado: px-4 (móvil) -> sm:px-6 (tablet) -> lg:px-8 (desktop) para consistencia total
     shell:
-        'relative z-20 mx-auto flex min-h-[640px] max-w-[92%] flex-col justify-end px-4 pb-5 pt-16 text-center lg:min-h-[740px] lg:justify-between lg:px-8 lg:pb-6 lg:pt-20 lg:text-left',
+		'relative z-20 mx-auto flex min-h-[700px] max-w-[92%] flex-col justify-end px-4 pb-5 pt-28 text-center lg:min-h-[820px] lg:justify-between lg:px-8 lg:pb-6 lg:pt-28 lg:text-left',
     // Bloque superior izquierdo
     contentBlock: 'mx-auto w-full max-w-[360px] space-y-4 lg:mx-0 lg:mt-20 lg:max-w-[620px] lg:space-y-6',
     

@@ -27,7 +27,7 @@ export default async function TiendaPage({ searchParams }: TiendaPageProps) {
 				<Navbar />
 			</div>
 
-			<main className="pt-32 sm:pt-40">
+			<main className="pt-40 sm:pt-40 lg:pt-56">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">
 					<Store
 						activeFilterParam={resolvedSearchParams?.filter}

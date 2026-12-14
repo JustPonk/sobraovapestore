@@ -294,7 +294,13 @@ function buildStoreProduct(product: StoreRawProduct): StoreProduct | null {
 		...tagNames.map((tagName) => slugifyText(tagName)),
 	]
 
-	const promotion = getActivePromotion(product.promotion_products ?? [], variant.displayPrice)
+	// `is_promoted` es el estado público que se controla desde el sistema.
+	// Una campaña enlazada no debe volver a mostrar un producto como oferta si
+	// ese interruptor fue desactivado desde su edición.
+	const isPromoted = Boolean(product.is_promoted)
+	const promotion = isPromoted
+		? getActivePromotion(product.promotion_products ?? [], variant.displayPrice)
+		: null
 	const { rating, reviewCount } = getAverageRating(product.reviews ?? [])
 	const metaLabel = (tagNames[0] || category?.name || 'Catalogo').toUpperCase()
 	const stockAvailable = variant.stockAvailable
@@ -331,7 +337,7 @@ function buildStoreProduct(product: StoreRawProduct): StoreProduct | null {
 		tagNames,
 		filterSlugs,
 		metaLabel,
-		isPromoted: Boolean(product.is_promoted),
+		isPromoted,
 		importance: Number(product.importance) || 0,
 		promotionLabel,
 		rating,
