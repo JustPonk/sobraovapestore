@@ -1,7 +1,6 @@
 'use client'
 
 import Image from 'next/image'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, MessageCircle, Minus, Plus, ShoppingBag, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -162,29 +161,6 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 
 	return (
 		<div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 sm:space-y-8">
-			<nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.7rem] font-bold uppercase tracking-[0.22em] text-slate-500">
-				<Link href="/" className="transition hover:text-[#1f2a9b]">
-					Inicio
-				</Link>
-				<span className="text-slate-300">/</span>
-				<Link href="/tienda" className="transition hover:text-[#1f2a9b]">
-					Tienda
-				</Link>
-				{product.categoryName ? (
-					<>
-						<span className="text-slate-300">/</span>
-						<Link
-							href={`/tienda?filter=${encodeURIComponent(product.categorySlug ?? 'promociones')}`}
-							className="transition hover:text-[#1f2a9b]"
-						>
-							{product.categoryName}
-						</Link>
-					</>
-				) : null}
-				<span className="text-slate-300">/</span>
-				<span className="text-[#1f2a9b]/80 max-w-[20rem] truncate">{product.name}</span>
-			</nav>
-
 			<div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14 xl:gap-20 items-start">
 				{/* COLUMNA IZQUIERDA — GALERÍA */}
 				<div className="space-y-5">

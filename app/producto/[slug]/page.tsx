@@ -39,7 +39,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 		notFound()
 	}
 
-	const relatedProducts = await getRelatedProducts(product, 3)
+	const relatedProducts = await getRelatedProducts(product, 8)
 	const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com').replace(/\/$/, '')
 	const productUrl = `${siteUrl}/producto/${encodeURIComponent(product.slug)}`
 	const productStructuredData = {
@@ -79,7 +79,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 				dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData).replace(/</g, '\\u003c') }}
 			/>
 
-			<main className="pt-28 sm:pt-32">
+			<main className="pt-36 sm:pt-32">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">
 					<ProductDetail product={product} />
 				</section>

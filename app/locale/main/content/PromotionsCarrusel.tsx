@@ -107,28 +107,20 @@ function MobilePromotionsCarousel({ items }: { items: PromoCarouselItem[] }) {
 		const rail = railRef.current
 		if (rail) rail.scrollLeft = rail.scrollWidth / 3
 
-		let animationFrame = 0
-		let previousTime = performance.now()
-
-		const animate = (time: number) => {
+		const timer = window.setInterval(() => {
 			const rail = railRef.current
-			const elapsed = time - previousTime
-			previousTime = time
+			if (!rail || Date.now() < pauseUntilRef.current || items.length < 2) return
 
-			if (rail && Date.now() >= pauseUntilRef.current) {
-				const segmentWidth = rail.scrollWidth / 3
-				rail.scrollLeft += elapsed * 0.035
-				if (rail.scrollLeft >= segmentWidth * 2) {
-					rail.scrollLeft -= segmentWidth
-				}
+			const cards = Array.from(rail.querySelectorAll<HTMLElement>('[data-promo-mobile-card]'))
+			const center = rail.scrollLeft + rail.clientWidth / 2
+			const next = cards.find(card => card.offsetLeft + card.offsetWidth / 2 > center + 10)
+			if (next) rail.scrollTo({ left: next.offsetLeft + next.offsetWidth / 2 - rail.clientWidth / 2, behavior: 'smooth' })
+			if (rail.scrollLeft >= rail.scrollWidth * 2 / 3) {
+				rail.scrollLeft -= rail.scrollWidth / 3
 			}
-
-			animationFrame = window.requestAnimationFrame(animate)
-		}
-
-		animationFrame = window.requestAnimationFrame(animate)
-		return () => window.cancelAnimationFrame(animationFrame)
-	}, [])
+		}, 2600)
+		return () => window.clearInterval(timer)
+	}, [items.length])
 
 	const pauseAfterInteraction = () => {
 		pauseUntilRef.current = Date.now() + 2000
@@ -137,7 +129,7 @@ function MobilePromotionsCarousel({ items }: { items: PromoCarouselItem[] }) {
 	return (
 		<div
 			ref={railRef}
-			className="flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-visible px-1 pb-8 pt-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+			className="flex snap-x snap-mandatory touch-pan-x gap-4 overflow-x-auto overflow-y-visible px-1 pb-8 pt-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			onPointerDown={pauseAfterInteraction}
 			onTouchStart={pauseAfterInteraction}
 			onTouchEnd={() => {
