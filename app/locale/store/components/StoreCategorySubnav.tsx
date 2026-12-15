@@ -71,7 +71,7 @@ export default function StoreCategorySubnav({ activeFilter, visible = true }: St
 				previousTime = time
 
 				if (segmentWidth > 0 && Date.now() >= mobileRailPauseUntilRef.current) {
-					rail.scrollLeft += elapsed * 0.03
+					rail.scrollLeft += elapsed * 0.04
 					if (rail.scrollLeft >= segmentWidth * 2) rail.scrollLeft -= segmentWidth
 				}
 

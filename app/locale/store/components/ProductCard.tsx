@@ -131,7 +131,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 						sizes="(max-width: 768px) 240px, 280px"
 					/>
 					{variants.length > 1 ? (
-						<div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5">
+						<div className="absolute bottom-3 left-1/2 hidden -translate-x-1/2 items-center gap-1.5 sm:flex">
 							{variants.map((v, i) => (
 								<span
 									key={v.id ?? i}

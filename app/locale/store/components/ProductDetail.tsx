@@ -185,7 +185,7 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 								key={`${img.src}-${i}`}
 								type="button"
 								onClick={() => goToImage(i)}
-								className={`relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-xl bg-[#dcd5ff] transition ${
+								className={`relative h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem] overflow-hidden rounded-xl bg-[#dcd5ff] transition ${
 									i === safeImageIndex && galleryImages.length > 1
 										? 'ring-4 ring-[#1f2a9b]/30 shadow-[0_14px_26px_rgba(31,42,155,0.22)]'
 										: 'shadow-[0_10px_22px_rgba(31,42,155,0.12)] hover:ring-2 hover:ring-[#1f2a9b]/20'

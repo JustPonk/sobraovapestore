@@ -270,7 +270,6 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 	const [addresses, setAddresses] = useState<UserAddress[]>(
 		(initialAddresses as unknown as UserAddress[]) ?? []
 	)
-	const yape = initialYapeAccount
 
 	const [addressMode, setAddressMode] = useState<'existing' | 'new' | 'guest'>('new')
 	const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
@@ -1074,7 +1073,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 									Escanea este código con tu app de Yape.{' '}
 									<strong className="text-[#1f2a9b]">
 										Antes de confirmar el pago, verifica que el nombre que aparezca sea{' '}
-										{yape?.holder_name ? `"${yape.holder_name}"` : '"El titular de Sobrao Vape"'}
+										"Jeferson Pen"
 									</strong>{' '}
 									— así te aseguras que el pago va a la cuenta correcta.
 								</p>
