@@ -7,7 +7,8 @@ export const runtime = 'nodejs'
 export async function GET(req: NextRequest) {
 	const { searchParams, origin } = new URL(req.url)
 	const code = searchParams.get('code')
-	const next = searchParams.get('next') ?? '/'
+	const requestedNext = searchParams.get('next') ?? '/tienda'
+	const next = requestedNext.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('\\') ? requestedNext : '/tienda'
 
 	if (!code) {
 		return NextResponse.redirect(
@@ -25,5 +26,5 @@ export async function GET(req: NextRequest) {
 		)
 	}
 
-	return NextResponse.redirect(`${origin}${next.startsWith('/') ? next : `/${next}`}`)
+	return NextResponse.redirect(new URL(next, origin))
 }

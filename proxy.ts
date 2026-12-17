@@ -14,6 +14,14 @@ function generateSessionId(): string {
 }
 
 export async function proxy(request: NextRequest) {
+	// Supabase puede recurrir al Site URL raíz si el destino solicitado no está
+	// en su lista de redirecciones. Enviar el código al mismo callback de OAuth.
+	if (request.nextUrl.pathname === '/' && request.nextUrl.searchParams.has('code')) {
+		const callback = request.nextUrl.clone()
+		callback.pathname = '/api/auth/callback'
+		callback.searchParams.set('next', '/tienda')
+		return NextResponse.redirect(callback)
+	}
 	const baseResponse = (await updateSession(request)) ?? NextResponse.next()
 	const response = (baseResponse instanceof Response ? baseResponse : NextResponse.next()) as ReturnType<typeof NextResponse.next>
 

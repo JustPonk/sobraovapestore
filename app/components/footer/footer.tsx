@@ -94,12 +94,12 @@ export default function Footer() {
 								</ul>
 							</div>
 
-							<Link href={column.social.href} className="group flex items-center gap-3 lg:hidden">
+							{column.social.platform !== 'facebook' && <Link href={column.social.href} className="group flex items-center gap-3 lg:hidden">
 								<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#6b5bd6] transition group-hover:bg-[#8676ea] lg:h-14 lg:w-14">
 									<column.social.icon className="h-6 w-6 text-white lg:h-7 lg:w-7" />
 								</span>
 								<span className="text-sm italic text-white/85 lg:text-base">{column.social.label}</span>
-							</Link>
+							</Link>}
 						</div>
 					))}
 
@@ -146,11 +146,11 @@ export default function Footer() {
 							<span className="text-sm italic text-white/85">{footerColumns[2].social.label}</span>
 						</Link>
 
-						<Link href={contactoSocial.href} className="group flex items-center gap-2">
-							<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#6b5bd6] transition group-hover:bg-[#8676ea]">
-								<Linkedin className="h-5 w-5 text-white" />
+						<Link href={contactoSocial.href} className="group flex min-w-0 items-center gap-3">
+							<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#6b5bd6] transition group-hover:bg-[#8676ea]">
+								<Linkedin className="h-6 w-6 text-white" />
 							</span>
-							<span className="whitespace-nowrap text-xs italic text-white/85">{contactoSocial.label}</span>
+							<span className="text-sm italic text-white/85">{contactoSocial.label}</span>
 						</Link>
 					</div>
 				</div>

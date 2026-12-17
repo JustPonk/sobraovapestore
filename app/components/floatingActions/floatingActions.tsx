@@ -52,6 +52,7 @@ function FloatingInstagramButton() {
 	)
 }
 
+
 function CartLevelButton() {
 	const [itemCount, setItemCount] = useState(0)
 	const [cartAmount, setCartAmount] = useState(0)
