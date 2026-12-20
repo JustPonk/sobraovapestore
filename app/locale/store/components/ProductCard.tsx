@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { upsertCartItem } from '../cartStorage'
 import type { StoreProduct, StoreVariantSummary } from '../data'
 import PromotionBadge from './PromotionBadge'
+import StoreCardActions from './StoreCardActions'
 
 function formatPen(value: number) {
 	return new Intl.NumberFormat('es-PE', {
@@ -119,7 +120,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
 				<Link
 					href={`/producto/${encodeURIComponent(product.slug)}`}
-					className="relative flex flex-1 items-center justify-center bg-white/55 border-b border-white/40 px-4 pb-3 pt-6 backdrop-blur-[2px] transition focus:outline-none focus:ring-4 focus:ring-[#1f2a9b]/15 sm:min-h-[280px] sm:pb-6 sm:pt-10"
+					className="relative flex flex-1 items-center justify-center bg-white/55 border-b border-white/40 px-4 pb-3 pt-6 backdrop-blur-[2px] transition focus:outline-none focus:ring-4 focus:ring-[#1f2a9b]/15 sm:min-h-[250px] sm:pb-6 sm:pt-8"
 					aria-label={`Ver detalles de ${product.name}`}
 				>
 					<Image
@@ -186,50 +187,32 @@ export default function ProductCard({ product }: ProductCardProps) {
 						</div>
 					</div>
 
-					<div className="hidden flex-col gap-3 sm:flex">
-					<Link
-						href={`/producto/${encodeURIComponent(product.slug)}`}
-						className="block rounded-[1.3rem] border border-white/50 bg-[#f3efff]/75 px-4 py-3 space-y-3 transition hover:bg-[#efeaff] sm:px-2"
-					>
-						<div className="flex items-end justify-between gap-3">
-							<h3 className="min-w-0 truncate text-xl font-black uppercase leading-tight text-[#121212] sm:text-[1.35rem] lg:text-2xl">
+					<div className="hidden flex-col gap-4 sm:flex">
+						<Link
+							href={`/producto/${encodeURIComponent(product.slug)}`}
+							className="block rounded-[1.3rem] border border-white/50 bg-[#f3efff]/75 px-4 py-3 transition hover:bg-[#efeaff]"
+						>
+							{/* Nombre completo en hasta dos líneas; el alto fijo alinea las tarjetas de una fila */}
+							<h3 className="line-clamp-2 min-h-[2.5em] text-xl font-black uppercase leading-[1.25] text-[#121212] lg:text-2xl">
 								{[product.brandName, product.name].filter(Boolean).join(' ')}
 							</h3>
-							<span className="shrink-0 text-lg font-black text-[#1f2a9b] sm:text-xl">
-								{formatPen(displayPrice)}
-							</span>
-						</div>
-					</Link>
+							<div className="mt-2 flex items-baseline gap-2 tabular-nums">
+								<span className="text-xl font-black text-[#1f2a9b] lg:text-2xl">{formatPen(displayPrice)}</span>
+								{previousPrice ? (
+									<span className="text-sm font-semibold text-slate-400 line-through">
+										{formatPen(previousPrice)}
+									</span>
+								) : null}
+							</div>
+						</Link>
 
-					<div className="rounded-[1.3rem] px-4 py-3">
-						<div className="flex flex-col gap-2">
-							<button
-								type="button"
-								onClick={handleBuyNow}
-								disabled={isOutOfStock}
-								className={`inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-xs font-black uppercase tracking-[0.1em] transition ${
-									isOutOfStock
-										? 'cursor-not-allowed bg-slate-400 text-white/80'
-										: 'bg-[#1f2a9b] text-white hover:-translate-y-0.5 hover:shadow-[0_16px_28px_rgba(31,42,155,0.28)]'
-								}`}
-							>
-								Comprar ahora
-							</button>
-
-							<button
-								type="button"
-								onClick={handleAddToCart}
-								disabled={isOutOfStock}
-								className={`inline-flex w-full items-center justify-center rounded-full border px-5 py-3 text-xs font-black uppercase tracking-[0.1em] transition ${
-									isOutOfStock
-										? 'cursor-not-allowed border-slate-300 bg-white/70 text-slate-400'
-										: 'border-[#1f2a9b] bg-white/70 text-[#1f2a9b] hover:-translate-y-0.5 hover:bg-white'
-								}`}
-							>
-								{isAdded ? 'Añadido' : 'Añadir al carrito'}
-							</button>
-						</div>
-					</div>
+						<StoreCardActions
+							productName={product.name}
+							isOutOfStock={isOutOfStock}
+							isAdded={isAdded}
+							onBuyNow={handleBuyNow}
+							onAddToCart={handleAddToCart}
+						/>
 					</div>
 				</div>
 			</article>
