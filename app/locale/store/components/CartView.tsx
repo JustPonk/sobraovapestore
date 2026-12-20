@@ -483,7 +483,10 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 									(s, l) => s + (l.unit_price ?? 0) * (l.quantity ?? 0),
 									0
 								)
-								const comboImg = resolveImageSrc(representative?.variant?.primary_image)
+								// Imagen por defecto del combo, no la del sabor elegido.
+								const comboImg = resolveImageSrc(
+									representative?.combo_image ?? representative?.variant?.primary_image
+								)
 								const isPending = Boolean(pendingMap[representative?.id ?? ''])
 								const minAvailable = lines.reduce(
 									(acc, l) =>
@@ -564,17 +567,23 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 														return (
 															<li
 																key={l.id}
-																className="flex items-center justify-between gap-2 text-[0.78rem]"
+																className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 text-[0.78rem]"
 															>
-																<span className="flex min-w-0 items-center gap-1.5">
+																{/* El nombre y el sabor saltan de línea: en columnas estrechas no se recortan */}
+																<span className="flex min-w-0 flex-1 basis-40 items-start gap-1.5">
 																	<span className="font-black text-slate-500">
 																		x{l.quantity}
 																	</span>
 																	<Link
 																		href={compHref}
-																		className="truncate font-semibold text-slate-700 transition hover:text-[#1f2a9b]"
+																		className="min-w-0 break-words font-semibold leading-snug text-slate-700 transition hover:text-[#1f2a9b]"
 																	>
 																		{compProduct?.name ?? compVariant?.sku}
+																		{compVariant?.attributes?.length ? (
+																			<span className="block font-normal text-slate-500">
+																				{compVariant.attributes.map((a) => a.value).join(' / ')}
+																			</span>
+																		) : null}
 																	</Link>
 																</span>
 																<span className="shrink-0 text-right">

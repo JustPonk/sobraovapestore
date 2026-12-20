@@ -51,6 +51,8 @@ export interface CartLine {
 	combo_id?: string | null
 	combo_name?: string | null
 	combo_instance_id?: string | null
+	/** Imagen por defecto del combo (combos.image_url); el carrito la usa en lugar de la del sabor. */
+	combo_image?: string | null
 	product?: { id: string; name: string; slug: string; brand?: { id: string; name: string } | null } | null
 	variant?: {
 		id: string
@@ -104,6 +106,7 @@ async function readVariantBatch(
 			`
 			id,
 			sku,
+			name,
 			price,
 			price_includes_igv,
 			is_active,
@@ -127,6 +130,7 @@ async function readVariantBatch(
 	for (const row of (data ?? []) as unknown as Array<{
 		id: string
 		sku: string
+		name?: string | null
 		price: number
 		price_includes_igv: boolean
 		is_active?: unknown
@@ -181,7 +185,8 @@ async function readVariantBatch(
 			product_slug: product.slug ?? '',
 			brand_name: null,
 			primary_image: imgs[0]?.image_url ?? null,
-			attributes: [],
+			// El sabor de la variante vive en product_variants.name.
+			attributes: row.name?.trim() ? [{ name: 'Sabor', value: row.name.trim() }] : [],
 			available: Math.max(0, qty - res),
 		}
 	}
@@ -501,6 +506,23 @@ async function ensureCart(
 	}
 }
 
+/** image_url de cada combo (ruta del storage o URL); el cliente la resuelve como las de variantes. */
+async function readComboImages(
+	admin: ReturnType<typeof createAdminClient>,
+	comboIds: string[]
+): Promise<Map<string, string>> {
+	const ids = [...new Set(comboIds)]
+	const map = new Map<string, string>()
+	if (!ids.length) return map
+	const { data } = (await admin.from('combos').select('id, image_url').in('id', ids)) as unknown as {
+		data: Array<{ id: string; image_url: string | null }> | null
+	}
+	for (const row of data ?? []) {
+		if (row.image_url) map.set(row.id, row.image_url)
+	}
+	return map
+}
+
 async function loadCartLines(
 	admin: ReturnType<typeof createAdminClient>,
 	scope: { mode: 'user'; userId: string } | { mode: 'guest'; sessionId: string }
@@ -533,6 +555,10 @@ async function loadCartLines(
 	const variantMap = await readVariantBatch(items.map((i) => i.variant_id), admin)
 	// Precios siempre desde la BD (combos prorrateados en el servidor).
 	const resolvedPrices = await resolveCartUnitPrices(items, variantMap)
+	const comboImages = await readComboImages(
+		admin,
+		items.map((i) => i.combo_id).filter((id): id is string => Boolean(id))
+	)
 	const lines: CartLine[] = items.map((row, idx) => {
 		const v = variantMap[row.variant_id]
 		const realPrice = resolvedPrices[idx]
@@ -545,6 +571,7 @@ async function loadCartLines(
 			combo_id: row.combo_id ?? null,
 			combo_name: row.combo_name ?? null,
 			combo_instance_id: row.combo_instance_id ?? null,
+			combo_image: row.combo_id ? (comboImages.get(row.combo_id) ?? null) : null,
 			product: v
 				? {
 						id: v.product_id,

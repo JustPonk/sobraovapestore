@@ -4,19 +4,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, ChevronLeft, Package, ShoppingBag, Star } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { addComboToCart } from '../cartStorage'
 import type { StoreCombo, StoreComboComponent, StoreVariantSummary } from '../data'
 
 interface ComboDetailProps {
 	combo: StoreCombo
-}
-
-interface GalleryImage {
-	key: string
-	src: string
-	alt: string
 }
 
 function formatPen(value: number) {
@@ -78,88 +72,65 @@ function defaultVariantFor(component: StoreComboComponent): StoreVariantSummary 
 export default function ComboDetail({ combo }: ComboDetailProps) {
 	const router = useRouter()
 
-	// Un sabor seleccionado por producto del combo
-	const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() => {
-		const initial: Record<string, string> = {}
+	// Un sabor por UNIDAD de cada producto: en «2 Glucloud Boxes» se eligen dos sabores.
+	const [selectedVariants, setSelectedVariants] = useState<Record<string, string[]>>(() => {
+		const initial: Record<string, string[]> = {}
 		for (const component of combo.components) {
-			initial[component.productId] = defaultVariantFor(component)?.id ?? ''
+			const units = Math.max(1, component.quantity || 1)
+			initial[component.productId] = Array(units).fill(defaultVariantFor(component)?.id ?? '')
 		}
 		return initial
 	})
-	const [activeImageIndex, setActiveImageIndex] = useState(0)
 	const [isAdded, setIsAdded] = useState(false)
 
+	/** Sabores elegidos de un componente agrupados: variante → unidades. */
+	const unitsByVariant = (component: StoreComboComponent) => {
+		const counts = new Map<string, number>()
+		const fallback = defaultVariantFor(component)?.id ?? ''
+		for (const id of selectedVariants[component.productId] ?? []) {
+			const variantId = component.variants.some((v) => v.id === id) ? id : fallback
+			counts.set(variantId, (counts.get(variantId) ?? 0) + 1)
+		}
+		return counts
+	}
+
+	// Cuántos combos se pueden armar con los sabores elegidos.
 	const baseStock = useMemo(() => {
 		if (!combo.components.length) return 0
 		let min = Infinity
 		for (const component of combo.components) {
-			const variantId = selectedVariants[component.productId]
-			const variant =
-				component.variants.find((v) => v.id === variantId) ?? defaultVariantFor(component)
-			const units = Math.floor((variant?.stockAvailable ?? 0) / (component.quantity || 1))
-			if (units < min) min = units
+			for (const [variantId, units] of unitsByVariant(component)) {
+				const stock = component.variants.find((v) => v.id === variantId)?.stockAvailable ?? 0
+				min = Math.min(min, Math.floor(stock / units))
+			}
 		}
 		return min === Infinity ? 0 : min
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [combo.components, selectedVariants])
 
 	const isOutOfStock = baseStock <= 0
 
-	const galleryImages = useMemo<GalleryImage[]>(() => {
-		const images: GalleryImage[] = [
-			{ key: 'combo-main', src: combo.imageUrl, alt: combo.name },
-		]
-		for (const component of combo.components) {
-			const variantId = selectedVariants[component.productId]
-			const variant =
-				component.variants.find((v) => v.id === variantId) ?? defaultVariantFor(component)
-			const variantImages = variant?.images?.length
-				? variant.images
-				: [{ src: component.imageSrc, alt: component.productName, position: 0 }]
-			for (const image of variantImages) {
-				images.push({
-					key: `${component.productId}-${image.src}`,
-					src: image.src,
-					alt: image.alt || component.productName,
-				})
-			}
-		}
-		// Evitar duplicados por URL
-		const seen = new Set<string>()
-		return images.filter((image) => {
-			if (seen.has(image.src)) return false
-			seen.add(image.src)
-			return true
-		})
-	}, [combo.imageUrl, combo.name, combo.components, selectedVariants])
-
-	const safeImageIndex = Math.max(0, Math.min(activeImageIndex, Math.max(0, galleryImages.length - 1)))
-	const activeImage = galleryImages[safeImageIndex] ?? {
-		key: 'fallback',
-		src: '/itemhero.png',
-		alt: combo.name,
-	}
-
-	useEffect(() => {
-		setActiveImageIndex(0)
-	}, [selectedVariants])
+	// Solo la imagen del combo: los sabores elegidos no la cambian.
+	const comboImage = combo.imageUrl || '/itemhero.png'
 
 	const handleAddToCart = () => {
 		if (isOutOfStock) return
-		const components = combo.components.map((component) => {
-			const variantId = selectedVariants[component.productId]
-			const variant =
-				component.variants.find((v) => v.id === variantId) ?? defaultVariantFor(component)
-			return {
-				productId: component.productId,
-				variantId: variant?.id ?? '',
-				productName: component.productName,
-				productSlug: component.productSlug,
-				sku: variant?.sku ?? '',
-				displayPrice: component.displayPrice,
-				quantity: component.quantity,
-				imageSrc: variant?.images[0]?.src ?? component.imageSrc,
-			}
-		})
+		// Una línea por sabor: si las dos boxes son del mismo sabor, una línea con cantidad 2.
+		const components = combo.components.flatMap((component) =>
+			[...unitsByVariant(component)].map(([variantId, units]) => {
+				const variant = component.variants.find((v) => v.id === variantId)
+				return {
+					productId: component.productId,
+					variantId,
+					productName: component.productName,
+					productSlug: component.productSlug,
+					sku: variant?.sku ?? '',
+					displayPrice: component.displayPrice,
+					quantity: units,
+					imageSrc: comboImage,
+				}
+			})
+		)
 		addComboToCart(combo.id, combo.name, combo.displayPrice, combo.componentTotal, components)
 		setIsAdded(true)
 		window.setTimeout(() => setIsAdded(false), 1400)
@@ -192,35 +163,13 @@ export default function ComboDetail({ combo }: ComboDetailProps) {
 				<div className="space-y-5">
 					<div className="relative mx-auto aspect-square w-full rounded-[2rem] bg-[#dcd5ff] shadow-[0_18px_44px_rgba(31,42,155,0.14)] overflow-hidden">
 						<Image
-							src={activeImage.src}
-							alt={activeImage.alt || combo.name}
+							src={comboImage}
+							alt={combo.name}
 							fill
-							className="object-contain p-8 sm:p-10 transition duration-300 ease-out"
+							className="object-contain p-8 sm:p-10"
 							sizes="(max-width: 1024px) 100vw, 560px"
 							priority
 						/>
-					</div>
-					<div className="flex flex-wrap gap-5">
-						{galleryImages.map((image, i) => (
-							<button
-								key={image.key}
-								type="button"
-								onClick={() => setActiveImageIndex(i)}
-								className={`relative h-28 w-28 sm:h-32 sm:w-32 overflow-hidden rounded-2xl bg-[#dcd5ff] transition ${
-									i === safeImageIndex && galleryImages.length > 1
-										? 'ring-4 ring-[#1f2a9b]/30 shadow-[0_14px_26px_rgba(31,42,155,0.22)]'
-										: 'shadow-[0_10px_22px_rgba(31,42,155,0.12)] hover:ring-2 hover:ring-[#1f2a9b]/20'
-								}`}
-								aria-label={`Ver imagen ${i + 1}`}
-							>
-								<Image
-									src={image.src}
-									alt={image.alt || `${combo.name} ${i + 1}`}
-									fill
-									className="object-contain p-4"
-								/>
-							</button>
-						))}
 					</div>
 				</div>
 
@@ -259,10 +208,11 @@ export default function ComboDetail({ combo }: ComboDetailProps) {
 						<SectionTitle label="Elige tus sabores:" />
 						<div className="space-y-3">
 							{combo.components.map((component) => {
-								const selectedId = selectedVariants[component.productId] ?? ''
-								const selected =
-									component.variants.find((v) => v.id === selectedId) ??
-									defaultVariantFor(component)
+								const fallback = defaultVariantFor(component)
+								const picks = selectedVariants[component.productId] ?? []
+								const selectedAt = (unit: number) =>
+									component.variants.find((v) => v.id === picks[unit]) ?? fallback
+								const units = Math.max(1, component.quantity || 1)
 								return (
 									<div
 										key={component.productId}
@@ -282,35 +232,53 @@ export default function ComboDetail({ combo }: ComboDetailProps) {
 											) : null}
 										</div>
 										{component.variants.length > 1 ? (
-											<div className="relative mt-2">
-												<select
-													value={selected?.id ?? ''}
-													onChange={(e) =>
-														setSelectedVariants((prev) => ({
-															...prev,
-															[component.productId]: e.target.value,
-														}))
-													}
-													className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-12 pl-4 text-sm font-bold uppercase tracking-[0.06em] text-slate-900 outline-none transition focus:border-[#1f2a9b]/30 focus:ring-4 focus:ring-[#1f2a9b]/10"
-												>
-													{component.variants.map((v) => (
-														<option key={v.id} value={v.id} disabled={v.stockAvailable <= 0}>
-															{variantOptionLabel(v)}
-															{v.stockAvailable <= 0
-																? ' · Agotado'
-																: v.stockAvailable < 5
-																	? ' · Casi agotado'
-																	: ' · Hay stock'}
-														</option>
-													))}
-												</select>
-												<span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
-													<ChevronDown className="h-5 w-5" />
-												</span>
+											// Un selector por unidad (p. ej. Sabor 1 y Sabor 2 para las dos boxes)
+											<div className="mt-2 space-y-2">
+												{Array.from({ length: units }, (_, unit) => (
+													<label key={unit} className="block">
+														{units > 1 ? (
+															<span className="mb-1 block text-[0.65rem] font-black uppercase tracking-[0.18em] text-[#1f2a9b]/70">
+																Sabor {unit + 1}
+															</span>
+														) : null}
+														<span className="relative block">
+															<select
+																value={selectedAt(unit)?.id ?? ''}
+																onChange={(e) =>
+																	setSelectedVariants((prev) => {
+																		const next = [...(prev[component.productId] ?? [])]
+																		next[unit] = e.target.value
+																		return { ...prev, [component.productId]: next }
+																	})
+																}
+																aria-label={
+																	units > 1
+																		? `Sabor ${unit + 1} de ${component.productName}`
+																		: `Sabor de ${component.productName}`
+																}
+																className="h-12 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-12 pl-4 text-sm font-bold uppercase tracking-[0.06em] text-slate-900 outline-none transition focus:border-[#1f2a9b]/30 focus:ring-4 focus:ring-[#1f2a9b]/10"
+															>
+																{component.variants.map((v) => (
+																	<option key={v.id} value={v.id} disabled={v.stockAvailable <= 0}>
+																		{variantOptionLabel(v)}
+																		{v.stockAvailable <= 0
+																			? ' · Agotado'
+																			: v.stockAvailable < 5
+																				? ' · Casi agotado'
+																				: ' · Hay stock'}
+																	</option>
+																))}
+															</select>
+															<span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+																<ChevronDown className="h-5 w-5" />
+															</span>
+														</span>
+													</label>
+												))}
 											</div>
 										) : (
 											<p className="mt-1 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-												{selected ? variantOptionLabel(selected) : 'Sabor único'}
+												{selectedAt(0) ? variantOptionLabel(selectedAt(0)!) : 'Sabor único'}
 											</p>
 										)}
 									</div>
