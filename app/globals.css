@@ -248,3 +248,15 @@ a {
     animation: subnav-category-label-float 1.5s ease-in-out infinite;
   }
 }
+
+/* Botones flotantes (WhatsApp, Instagram, volver arriba): se ocultan mientras
+   un hero marca <html data-hero-visible> (hero de Promociones en /tienda). */
+.floating-action {
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+}
+html[data-hero-visible] .floating-action {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(16px);
+}

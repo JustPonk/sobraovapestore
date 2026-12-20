@@ -2,7 +2,7 @@
 
 import { getImageProps } from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { addComboToCart, upsertCartItem } from '../cartStorage'
 import type { StoreCombo, StoreProduct } from '../data'
@@ -140,10 +140,39 @@ function useFullBleedUnderSubnav(ref: React.RefObject<HTMLDivElement | null>) {
 	return box
 }
 
+/**
+ * Mientras el hero está a la vista bajo el menú, marca <html data-hero-visible>
+ * para que los botones flotantes (WhatsApp, Instagram, volver arriba) se oculten
+ * (ver .floating-action en globals.css). Aparecen al pasar el hero.
+ */
+function useHideFloatingActionsWhileVisible(ref: React.RefObject<HTMLDivElement | null>) {
+	useEffect(() => {
+		const el = ref.current
+		if (!el) return
+		const root = document.documentElement
+		const subnav = document.querySelector<HTMLElement>('nav[aria-label="Categorías de la tienda"]')
+		// Lo que queda del hero oculto tras el navbar y el subnav fijos no cuenta.
+		const topInset = subnav ? Math.round(subnav.offsetTop + subnav.offsetHeight) : 0
+		const io = new IntersectionObserver(
+			([entry]) => {
+				if (entry.isIntersecting) root.dataset.heroVisible = ''
+				else delete root.dataset.heroVisible
+			},
+			{ rootMargin: `-${topInset}px 0px 0px 0px` },
+		)
+		io.observe(el)
+		return () => {
+			io.disconnect()
+			delete root.dataset.heroVisible
+		}
+	}, [ref])
+}
+
 export default function PromocionesHero({ items }: PromocionesHeroProps) {
 	const router = useRouter()
 	const wrapRef = useRef<HTMLDivElement>(null)
 	const heroBox = useFullBleedUnderSubnav(wrapRef)
+	useHideFloatingActionsWhileVisible(wrapRef)
 
 	const { productos, sources } = useMemo(() => {
 		const list: ProductoPromo[] = []

@@ -79,7 +79,8 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
 
     // busy: hay una transición en curso. Mientras dure (y una pausa corta después)
     // se ignoran flechas, puntos, teclado y swipe: no se encolan saltos.
-    const PAUSA_MS = 250;
+    // Con la animación (780 ms) quedan ~2,2 s entre un cambio y el siguiente.
+    const PAUSA_MS = 1420;
     let DPR = 1, W = 0, H = 0, cur = 0, busy = false, libreDesde = 0, raf = 0, alive = true;
     let ring = new Map<number, HTMLDivElement & { u?: number }>();
     const timers: number[] = [];
@@ -366,7 +367,7 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
           </button>
         </div>
       </div>
-      {N > 1 && (
+      {N > 1 && !anchoCompleto && (
         <div className={styles.dots}>
           {productos.map((x, i) => (
             <button key={x.id} aria-label={`Ver promoción ${i + 1} de ${N}`} aria-current={i === idx} aria-disabled={bloqueado}

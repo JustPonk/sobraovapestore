@@ -146,19 +146,19 @@
 
 /* ---------- variante a todo el ancho (hero) ---------- */
 .full { position: relative; max-width: none; padding: 0; margin-bottom: 40px; }
-/* Al hacer scroll la barra del temporizador se oculta y el menú sube: este fondo
-   (mismo color que el borde superior del escenario) se extiende detrás del menú
-   para que nunca se vea un hueco entre ambos. */
-.full::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 240px;
-  background: var(--deep); pointer-events: none;
+/* Como el hero de la portada: el fondo del escenario sigue por detrás del navbar
+   (240 px hacia arriba). Cuando la barra del temporizador se oculta y el menú
+   sube, lo que aparece es más del mismo hero, no un relleno. */
+.full .stage {
+  --sb: 20%; border-radius: 0; height: clamp(480px, 42vw, 620px);
+  overflow: visible; clip-path: inset(-240px 0 0 0);
 }
-.full .stage { --sb: 20%; border-radius: 0; height: clamp(480px, 42vw, 620px); }
-/* Arriba arranca del color del subnav (#0e0c33) para que se lean como un solo bloque;
+/* Arriba el fondo se funde con el color del menú (#0e0c33) en un degradado continuo;
    a la izquierda se oscurece para que el nombre y los botones se lean bien. */
 .full .wall {
+  top: -240px;
   background:
-    linear-gradient(to bottom, var(--deep) 0, rgba(14,12,51,0) 140px),
+    linear-gradient(to bottom, var(--deep) 0, var(--deep) 150px, rgba(14,12,51,0) 400px),
     linear-gradient(90deg, rgba(14,12,51,.6) 0, rgba(14,12,51,0) 48%),
     radial-gradient(120% 80% at 50% 30%, #3a2bc0 0%, var(--blue) 45%, var(--deep) 100%);
 }

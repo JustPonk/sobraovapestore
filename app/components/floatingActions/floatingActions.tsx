@@ -165,7 +165,7 @@ export default function FloatingActions() {
 
 	return (
 		<>
-			<div className="fixed bottom-5 left-3 z-[70] flex flex-col gap-3 sm:bottom-7 sm:left-5 md:left-6 lg:left-8 xl:left-10">
+			<div className="floating-action fixed bottom-5 left-3 z-[70] flex flex-col gap-3 sm:bottom-7 sm:left-5 md:left-6 lg:left-8 xl:left-10">
 				<FloatingIconButton
 					label="Chatear por WhatsApp"
 					src="/icons/whatsapp.svg"
@@ -174,11 +174,11 @@ export default function FloatingActions() {
 				/>
 			</div>
 
-			<div className="fixed bottom-5 right-3 z-[70] sm:bottom-7 sm:right-5 md:right-6 lg:hidden">
+			<div className="floating-action fixed bottom-5 right-3 z-[70] sm:bottom-7 sm:right-5 md:right-6 lg:hidden">
 				<FloatingInstagramButton />
 			</div>
 
-			<div className="fixed bottom-5 right-3 z-[70] hidden flex-col gap-3 sm:bottom-7 sm:right-5 md:right-6 lg:flex lg:left-auto lg:right-8 xl:right-10">
+			<div className="floating-action fixed bottom-5 right-3 z-[70] hidden flex-col gap-3 sm:bottom-7 sm:right-5 md:right-6 lg:flex lg:left-auto lg:right-8 xl:right-10">
 				<FloatingIconButton label="Volver arriba" src="/icons/arrow-up.svg" onClick={scrollToTop} />
 				{/* TODO: confirmar función real del botón inferior derecho del mockup. */}
 				<FloatingInstagramButton />
