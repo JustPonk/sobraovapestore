@@ -12,6 +12,7 @@ import {
 } from '../storeStyles'
 import ProductCard from './ProductCard'
 import ComboCard from './ComboCard'
+import PromocionesHero from './PromocionesHero'
 import StoreCategorySubnav from './StoreCategorySubnav'
 
 type CatalogItem =
@@ -109,9 +110,13 @@ export default function ProductGrid({ products, combos, activeFilter, searchQuer
 		)
 	}, [activeFilter, activeFilterConfig.matchers, isSearching, products, combos, trimmedQuery])
 
+	const showPromoHero = activeFilter === 'promociones' && !isSearching && filteredItems.length > 0
+
         return (
                 <section className={`${storefrontFrameClass} space-y-7 pt-0 pb-10 sm:space-y-9 sm:pt-6 sm:pb-14`}>
-			{isSearching ? null : <StoreCategorySubnav activeFilter={activeFilter} />}
+			{isSearching ? null : <StoreCategorySubnav activeFilter={activeFilter} seamless={showPromoHero} />}
+
+			{showPromoHero ? <PromocionesHero items={filteredItems} /> : null}
 
 			<div className={storefrontSectionTitleWrapClass}>
 				<p className={storefrontSectionEyebrowClass}>
