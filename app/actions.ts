@@ -1,7 +1,8 @@
 'use server'
 
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 
+import { getComboComponentPrices } from '@/app/locale/store/data'
 import { logAudit } from '@/utils/audit/log'
 import { sendOrderEmails } from '@/utils/email/orderEmails'
 import { createClient } from '@/utils/supabase/server'
@@ -34,6 +35,11 @@ export interface CartTotals {
 	currency: string
 	applied_coupon_code?: string | null
 	applied_coupon_id?: string | null
+	/** Parte de discount_total que corresponde al cupón (ya incluida en discount_total). */
+	coupon_discount?: number
+	coupon_free_shipping?: boolean
+	/** Motivo por el que el cupón guardado en el carrito no se aplica ahora mismo. */
+	coupon_error?: string | null
 }
 
 export interface CartLine {
@@ -66,6 +72,8 @@ export interface CartPayload {
 	applied_address_id?: string | null
 	applied_shipping_method_id?: string | null
 	applied_shipping_draft?: (UbigeoDraft & { enabled: boolean; label?: string | null }) | null
+	/** true si el carrito pertenece a un usuario con sesión (requisito para cupones). */
+	is_user?: boolean
 }
 
 interface VariantPriced {
@@ -224,6 +232,185 @@ function calcTotals(
 	}
 }
 
+/**
+ * Precio unitario de cada ítem del carrito, calculado SOLO con datos de la BD.
+ * - Ítem suelto: precio de la variante.
+ * - Ítem de combo: precio prorrateado del combo, siempre que la instancia del
+ *   combo esté completa (mismos productos y cantidades que el combo). Si no lo
+ *   está, cada ítem vuelve a su precio normal, así no se puede "desarmar" un
+ *   combo para llevarse solo una parte con descuento.
+ * Nunca se usa el unit_price que envía o guardó el navegador.
+ */
+async function resolveCartUnitPrices(
+	items: Array<{ variant_id: string; quantity: number; combo_id?: string | null; combo_instance_id?: string | null }>,
+	variantMap: Record<string, VariantPriced>
+): Promise<number[]> {
+	const prices = items.map((it) => variantMap[it.variant_id]?.price ?? 0)
+	const comboIds = items.map((it) => it.combo_id).filter((id): id is string => Boolean(id))
+	if (!comboIds.length) return prices
+
+	const comboPrices = await getComboComponentPrices(comboIds)
+	const groups = new Map<string, number[]>()
+	items.forEach((it, idx) => {
+		if (!it.combo_id) return
+		const key = `${it.combo_id}:${it.combo_instance_id ?? ''}`
+		const list = groups.get(key) ?? []
+		list.push(idx)
+		groups.set(key, list)
+	})
+
+	for (const idxs of groups.values()) {
+		const components = comboPrices.get(items[idxs[0]].combo_id as string)
+		if (!components) continue
+		const qtyByProduct = new Map<string, number>()
+		let valid = true
+		for (const idx of idxs) {
+			const productId = variantMap[items[idx].variant_id]?.product_id
+			if (!productId || !components.has(productId)) {
+				valid = false
+				break
+			}
+			qtyByProduct.set(productId, (qtyByProduct.get(productId) ?? 0) + (Number(items[idx].quantity) || 0))
+		}
+		if (valid && qtyByProduct.size !== components.size) valid = false
+		if (valid) {
+			for (const [productId, component] of components) {
+				if (qtyByProduct.get(productId) !== component.quantity) {
+					valid = false
+					break
+				}
+			}
+		}
+		if (!valid) continue
+		for (const idx of idxs) {
+			const productId = variantMap[items[idx].variant_id].product_id
+			prices[idx] = components.get(productId)!.price
+		}
+	}
+	return prices
+}
+
+// ---------------------------------------------------------------------------
+// Cupones
+// Toda la validación y el cálculo ocurren en la BD (public.coupon_evaluate),
+// que solo puede ejecutar service_role. Los límites (usos, por cliente, fechas,
+// mínimo, tope, promoción) se configuran en sistemasobrao.
+// ---------------------------------------------------------------------------
+
+const COUPON_CODE_PATTERN = /^[A-Za-z0-9_-]{1,40}$/
+const COUPON_MAX_FAILED_PER_USER = 5
+const COUPON_MAX_FAILED_PER_IP = 15
+const COUPON_ATTEMPT_WINDOW_MINUTES = 15
+
+interface CouponItemAmount {
+	product_id: string | null
+	amount: number
+}
+
+interface CouponEvaluation {
+	ok: boolean
+	reason?: string
+	coupon_id?: string
+	code?: string
+	discount_type?: 'percentage' | 'fixed' | 'free_shipping'
+	discount?: number
+	free_shipping?: boolean
+	min_order_amount?: number
+}
+
+function couponItemsFromLines(
+	lines: Array<{ product_id: string | null; quantity: number; unit_price: number; price_includes_igv: boolean }>
+): CouponItemAmount[] {
+	return lines.map((l) => {
+		const qty = Math.max(0, Number(l.quantity) || 0)
+		const unit = Number(l.unit_price) || 0
+		const unitGross = l.price_includes_igv ? unit : unit * 1.18
+		return { product_id: l.product_id, amount: Math.round(unitGross * qty * 100) / 100 }
+	})
+}
+
+async function evaluateCoupon(
+	admin: NonNullable<ReturnType<typeof createAdminClient>>,
+	params: { userId: string; code?: string | null; couponId?: string | null; items: CouponItemAmount[]; orderId?: string | null }
+): Promise<CouponEvaluation> {
+	const { data, error } = await admin.rpc('coupon_evaluate', {
+		p_user_id: params.userId,
+		p_code: params.code ?? null,
+		p_coupon_id: params.couponId ?? null,
+		p_items: params.items,
+		p_order_id: params.orderId ?? null,
+	})
+	if (error || !data) {
+		console.error('[evaluateCoupon] rpc error:', error)
+		return { ok: false, reason: 'error' }
+	}
+	const result = data as CouponEvaluation
+	return {
+		...result,
+		discount: result.discount != null ? Number(result.discount) : undefined,
+		min_order_amount: result.min_order_amount != null ? Number(result.min_order_amount) : undefined,
+	}
+}
+
+function couponReasonMessage(result: CouponEvaluation): string {
+	switch (result.reason) {
+		case 'login_required':
+			return 'Inicia sesión para usar cupones.'
+		case 'not_found':
+		case 'inactive':
+			return 'Cupón no válido.'
+		case 'not_started':
+			return 'Este cupón aún no está vigente.'
+		case 'expired':
+			return 'Este cupón ya venció.'
+		case 'exhausted':
+			return 'Este cupón ya alcanzó su límite de usos.'
+		case 'user_limit':
+			return 'Ya usaste este cupón el máximo de veces permitido.'
+		case 'promotion_inactive':
+			return 'La promoción de este cupón no está vigente.'
+		case 'min_order':
+			return `Este cupón requiere una compra mínima de S/ ${(result.min_order_amount ?? 0).toFixed(2)}.`
+		case 'no_eligible_items':
+			return 'Ningún producto de tu carrito aplica para este cupón.'
+		default:
+			return 'No se pudo aplicar el cupón. Inténtalo de nuevo.'
+	}
+}
+
+/** Aplica al resumen el resultado de un cupón válido (sin mutar el original). */
+function withCouponTotals(totals: CartTotals, result: CouponEvaluation): CartTotals {
+	const couponDiscount = Math.max(0, Number(result.discount) || 0)
+	let shipping = totals.shipping_total
+	let total = totals.total
+	if (result.free_shipping) {
+		total -= shipping
+		shipping = 0
+	}
+	total = Math.max(0, Math.round((total - couponDiscount) * 100) / 100)
+	return {
+		...totals,
+		shipping_total: shipping,
+		discount_total: Math.round((totals.discount_total + couponDiscount) * 100) / 100,
+		total,
+		applied_coupon_id: result.coupon_id ?? null,
+		applied_coupon_code: result.code ?? null,
+		coupon_discount: couponDiscount,
+		coupon_free_shipping: Boolean(result.free_shipping),
+		coupon_error: null,
+	}
+}
+
+async function getRequestIp(): Promise<string | null> {
+	try {
+		const h = await headers()
+		const forwarded = h.get('x-forwarded-for')?.split(',')[0]?.trim()
+		return forwarded || h.get('x-real-ip')?.trim() || null
+	} catch {
+		return null
+	}
+}
+
 function generateGuestSessionId(): string {
 	if (typeof globalThis.crypto !== 'undefined' && 'randomUUID' in (globalThis.crypto as Crypto)) {
 		return (globalThis.crypto as Crypto).randomUUID()
@@ -324,12 +511,12 @@ async function loadCartLines(
 
 	const cartRow = (await admin
 		.from('carts')
-		.select('id, shipping_draft, shipping_total_applied')
+		.select('id, shipping_draft, shipping_total_applied, coupon_id')
 		.eq('id', cartId)
 		.limit(1)
 		.maybeSingle()) as unknown as {
 		data:
-			| { id: string; shipping_draft: unknown; shipping_total_applied: unknown }
+			| { id: string; shipping_draft: unknown; shipping_total_applied: unknown; coupon_id: string | null }
 			| null
 	}
 	const rawDraft = cartRow.data?.shipping_draft
@@ -344,12 +531,11 @@ async function loadCartLines(
 		.order('created_at', { ascending: true })
 	const items = (data as unknown as Array<{ id: string; cart_id: string; variant_id: string; quantity: number; unit_price: number; combo_id?: string | null; combo_name?: string | null; combo_instance_id?: string | null }> | null) ?? []
 	const variantMap = await readVariantBatch(items.map((i) => i.variant_id), admin)
-	const lines: CartLine[] = items.map((row) => {
+	// Precios siempre desde la BD (combos prorrateados en el servidor).
+	const resolvedPrices = await resolveCartUnitPrices(items, variantMap)
+	const lines: CartLine[] = items.map((row, idx) => {
 		const v = variantMap[row.variant_id]
-		// Preferir el precio almacenado en cart_items (precio proporcional de combo)
-		// si está definido y es mayor a 0; de lo contrario usar el precio de BD.
-		const storedPrice = Number(row.unit_price) || 0
-		const realPrice = storedPrice > 0 ? storedPrice : (v ? v.price : 0)
+		const realPrice = resolvedPrices[idx]
 		return {
 			id: row.id,
 			cart_id: row.cart_id,
@@ -392,7 +578,40 @@ async function loadCartLines(
 		})),
 		appliedShipping > 0 ? appliedShipping : null
 	)
-	return { cart_id: cartId, lines, totals, applied_shipping_draft: appliedDraft ?? null }
+	const base: CartPayload = {
+		cart_id: cartId,
+		lines,
+		totals,
+		applied_shipping_draft: appliedDraft ?? null,
+		is_user: scope.mode === 'user',
+	}
+
+	const couponId = cartRow.data?.coupon_id ?? null
+	if (!couponId || scope.mode !== 'user' || !lines.length) return base
+
+	const coupon = await evaluateCoupon(admin, {
+		userId: scope.userId,
+		couponId,
+		items: couponItemsFromLines(
+			lines.map((l) => ({
+				product_id: l.product?.id ?? null,
+				quantity: l.quantity,
+				unit_price: l.unit_price,
+				price_includes_igv: Boolean(l.variant?.price_includes_igv),
+			}))
+		),
+	})
+	if (coupon.ok) return { ...base, totals: withCouponTotals(totals, coupon) }
+	return {
+		...base,
+		totals: {
+			...totals,
+			applied_coupon_id: couponId,
+			applied_coupon_code: coupon.code ?? null,
+			coupon_discount: 0,
+			coupon_error: couponReasonMessage(coupon),
+		},
+	}
 }
 
 export async function getCurrentCart(): Promise<CartPayload> {
@@ -451,7 +670,16 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 	}
 	console.log('[syncLocalCartToDb] sanitized items count:', sanitized.length, 'dropped items count:', dropped.length)
 
-	for (const line of sanitized) {
+	// El unit_price del navegador se ignora: se guarda el precio calculado en el servidor.
+	const serverPrices = await resolveCartUnitPrices(
+		sanitized.map((line) => ({
+			...line,
+			quantity: Math.min(line.quantity, Number(variantMap[line.variant_id].available) || line.quantity),
+		})),
+		variantMap
+	)
+
+	for (const [lineIdx, line] of sanitized.entries()) {
 		// La constraint única es (cart_id, variant_id, combo_id, combo_instance_id).
 		// combo_id y combo_instance_id son null para ítems standalone; cada combo
 		// agregado usa su propio combo_instance_id para quedar aislado.
@@ -476,11 +704,7 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 			line.quantity,
 			Number(variantMap[line.variant_id].available) || line.quantity
 		)
-		// Usar el precio proporcional del combo si viene del carrito local,
-		// de lo contrario el precio de la variante en BD.
-		const unitPrice = line.unit_price != null && line.unit_price > 0
-			? line.unit_price
-			: variantMap[line.variant_id].price
+		const unitPrice = serverPrices[lineIdx]
 		if (existing.data) {
 			const up = await admin
 				.from('cart_items')
@@ -786,6 +1010,97 @@ export async function applyShippingToCart(input: {
 	return { ok: true, data: payload }
 }
 
+export async function applyCouponToCart(rawCode: string): Promise<ActionState<CartPayload>> {
+	const scope = await getCurrentScope()
+	if (scope.mode !== 'user') {
+		return { ok: false, message: 'Inicia sesión para usar cupones.' }
+	}
+	const admin = createAdminClient()
+	const code = String(rawCode ?? '').trim()
+	const ip = await getRequestIp()
+
+	// Límite de intentos fallidos (frena que adivinen códigos a fuerza bruta).
+	const since = new Date(Date.now() - COUPON_ATTEMPT_WINDOW_MINUTES * 60 * 1000).toISOString()
+	const failedByUser =
+		((await admin
+			.from('coupon_attempts')
+			.select('id', { count: 'exact', head: true })
+			.eq('user_id', scope.userId)
+			.eq('success', false)
+			.gte('created_at', since)) as unknown as { count: number | null }).count ?? 0
+	const failedByIp = ip
+		? ((await admin
+				.from('coupon_attempts')
+				.select('id', { count: 'exact', head: true })
+				.eq('ip_address', ip)
+				.eq('success', false)
+				.gte('created_at', since)) as unknown as { count: number | null }).count ?? 0
+		: 0
+	if (failedByUser >= COUPON_MAX_FAILED_PER_USER || failedByIp >= COUPON_MAX_FAILED_PER_IP) {
+		return {
+			ok: false,
+			message: `Demasiados intentos con cupones. Inténtalo de nuevo en ${COUPON_ATTEMPT_WINDOW_MINUTES} minutos.`,
+		}
+	}
+
+	const recordAttempt = async (success: boolean, reason: string | null) => {
+		await admin.from('coupon_attempts').insert({
+			user_id: scope.userId,
+			ip_address: ip,
+			code: code.slice(0, 40),
+			success,
+			reason,
+		})
+	}
+
+	if (!COUPON_CODE_PATTERN.test(code)) {
+		await recordAttempt(false, 'bad_format')
+		return { ok: false, message: 'Cupón no válido.' }
+	}
+
+	const cart = await loadCartLines(admin, scope)
+	if (!cart.cart_id || !cart.lines.length) {
+		return { ok: false, message: 'Agrega productos al carrito antes de aplicar un cupón.' }
+	}
+
+	const result = await evaluateCoupon(admin, {
+		userId: scope.userId,
+		code,
+		items: couponItemsFromLines(
+			cart.lines.map((l) => ({
+				product_id: l.product?.id ?? null,
+				quantity: l.quantity,
+				unit_price: l.unit_price,
+				price_includes_igv: Boolean(l.variant?.price_includes_igv),
+			}))
+		),
+	})
+	await recordAttempt(result.ok, result.ok ? null : (result.reason ?? 'error'))
+	if (!result.ok || !result.coupon_id) {
+		return { ok: false, message: couponReasonMessage(result) }
+	}
+
+	await admin
+		.from('carts')
+		.update({ coupon_id: result.coupon_id, updated_at: new Date().toISOString() })
+		.eq('id', cart.cart_id)
+	const payload = await loadCartLines(admin, scope)
+	return { ok: true, data: payload, message: `Cupón ${result.code} aplicado.` }
+}
+
+export async function removeCouponFromCart(): Promise<ActionState<CartPayload>> {
+	const scope = await getCurrentScope()
+	const admin = createAdminClient()
+	const cartId = await ensureCart(admin, scope)
+	if (!cartId) return { ok: false, message: 'No se pudo inicializar el carrito.' }
+	await admin
+		.from('carts')
+		.update({ coupon_id: null, updated_at: new Date().toISOString() })
+		.eq('id', cartId)
+	const payload = await loadCartLines(admin, scope)
+	return { ok: true, data: payload }
+}
+
 export async function getYapeAccountSetting(): Promise<
 	ActionState<{ phone: string; holder_name: string; qr_image_url: string } | null>
 > {
@@ -986,7 +1301,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 	if (!cartId) return { ok: false, message: 'No existe un carrito para finalizar la compra.' }
 	const rawItems = (await admin
 		.from('cart_items')
-		.select('id, cart_id, variant_id, quantity, unit_price, combo_id')
+		.select('id, cart_id, variant_id, quantity, unit_price, combo_id, combo_instance_id')
 		.eq('cart_id', cartId)) as unknown as {
 		data: Array<{
 			id: string
@@ -994,6 +1309,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			quantity: number
 			unit_price: number
 			combo_id?: string | null
+			combo_instance_id?: string | null
 		}> | null
 	}
 	const items = rawItems.data ?? []
@@ -1001,6 +1317,8 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 
 	const variantIds = items.map((i) => i.variant_id)
 	const priced = await readVariantBatch(variantIds, admin)
+	// Precios recalculados en el servidor; el unit_price guardado en cart_items no se usa.
+	const serverPrices = await resolveCartUnitPrices(items, priced)
 	const linesReady: Array<{
 		variant_id: string
 		quantity: number
@@ -1014,7 +1332,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		warehouse_id?: string | null
 	}> = []
 
-	for (const it of items) {
+	for (const [itemIdx, it] of items.entries()) {
 		const v = priced[it.variant_id]
 		if (!v) {
 			return {
@@ -1028,10 +1346,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 				message: `Stock insuficiente para ${v.product_name} (${v.sku}). Hay ${v.available} unidades disponibles.`,
 			}
 		}
-		// Usar el precio almacenado en cart_items (precio proporcional de combo)
-		// si está definido; de lo contrario el precio de la variante en BD.
-		const storedPrice = Number(it.unit_price) || 0
-		const finalPrice = storedPrice > 0 ? storedPrice : v.price
+		const finalPrice = serverPrices[itemIdx]
 		linesReady.push({
 			variant_id: v.id,
 			quantity: it.quantity,
@@ -1063,7 +1378,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		}
 	}
 
-	const totals = calcTotals(
+	let totals = calcTotals(
 		linesReady.map((l) => ({
 			variant_id: l.variant_id,
 			quantity: l.quantity,
@@ -1076,6 +1391,41 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 	let userId: string | null = null
 	if (scope.mode === 'user') {
 		userId = scope.userId
+	}
+
+	// Cupón: solo con sesión. Se revalida aquí (vista previa) y se canjea con
+	// bloqueo después de crear el pedido; si el canje falla, el pedido se revierte.
+	const couponItems = couponItemsFromLines(
+		linesReady.map((l) => ({
+			product_id: l.product_id || null,
+			quantity: l.quantity,
+			unit_price: l.price,
+			price_includes_igv: l.price_includes_igv,
+		}))
+	)
+	let appliedCoupon: CouponEvaluation | null = null
+	const cartCouponRow = (await admin
+		.from('carts')
+		.select('coupon_id')
+		.eq('id', cartId)
+		.limit(1)
+		.maybeSingle()) as unknown as { data: { coupon_id: string | null } | null }
+	const cartCouponId = cartCouponRow.data?.coupon_id ?? null
+	if (cartCouponId && userId) {
+		const preview = await evaluateCoupon(admin, { userId, couponId: cartCouponId, items: couponItems })
+		if (!preview.ok) {
+			return {
+				ok: false,
+				message: `${couponReasonMessage(preview)} Quita el cupón${preview.code ? ` ${preview.code}` : ''} del carrito para continuar.`,
+			}
+		}
+		appliedCoupon = preview
+		const couponDiscount = Math.max(0, Number(preview.discount) || 0)
+		totals = {
+			...totals,
+			discount_total: Math.round((totals.discount_total + couponDiscount) * 100) / 100,
+			total: Math.max(0, Math.round((totals.total - couponDiscount) * 100) / 100),
+		}
 	}
 
 	let addressId: string | null = input.address_id ?? null
@@ -1338,7 +1688,16 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			shipping_total: totals.shipping_total,
 			total: totals.total,
 			currency: 'PEN',
-			notes: input.notes?.trim() || null,
+			notes:
+				[
+					appliedCoupon?.free_shipping ? `[Cupón ${appliedCoupon.code}: envío gratis]` : null,
+					input.notes?.trim() || null,
+				]
+					.filter(Boolean)
+					.join(' ') || null,
+			coupon_id: appliedCoupon?.coupon_id ?? null,
+			coupon_code: appliedCoupon?.code ?? null,
+			coupon_discount: appliedCoupon ? Math.max(0, Number(appliedCoupon.discount) || 0) : 0,
 			contact_email: contactEmail,
 			terms_accepted_at: acceptedAt,
 			privacy_accepted_at: acceptedAt,
@@ -1372,6 +1731,24 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		if (!orderIns.data) throw new Error('No se pudo crear la orden (fila vacía).')
 		createdOrder = orderIns.data
 		console.log(`[placeOrderWithYape] STEP 2 (order create) END; orderId=${createdOrder.id}`)
+
+		if (appliedCoupon?.coupon_id && userId) {
+			// Canje atómico: bloquea el cupón y revalida límites. Si otro pedido
+			// agotó el cupón entre la vista previa y este punto, se revierte todo.
+			const redeemed = await evaluateCoupon(admin, {
+				userId,
+				couponId: appliedCoupon.coupon_id,
+				items: couponItems,
+				orderId: createdOrder.id,
+			})
+			const expected = Math.max(0, Number(appliedCoupon.discount) || 0)
+			if (!redeemed.ok || Math.abs((Number(redeemed.discount) || 0) - expected) > 0.005) {
+				throw new Error(
+					`${couponReasonMessage(redeemed.ok ? { ok: false, reason: 'error' } : redeemed)} Quita el cupón del carrito para continuar.`
+				)
+			}
+			console.log(`[placeOrderWithYape] STEP 2a (coupon redeem) OK; code=${redeemed.code} discount=${redeemed.discount}`)
+		}
 
 		console.log(`[placeOrderWithYape] STEP 2b (associate reservations) BEGIN; orderId=${createdOrder.id}`)
 		await admin.from('stock_reservations').update({ order_id: createdOrder.id }).in('id', createdReservationIds)
@@ -1442,6 +1819,8 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 					line_items: linesReady.length,
 					payment_id: createdPaymentId,
 					address_snapshot: addressSnapshot,
+					coupon_code: appliedCoupon?.code ?? null,
+					coupon_discount: appliedCoupon?.discount ?? 0,
 				},
 			},
 			note: `Cliente generó pedido ${createdOrder.order_number} con pago Yape pendiente.`,
@@ -1505,7 +1884,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			await admin.from('cart_items').delete().eq('cart_id', cartId)
 			await admin
 				.from('carts')
-				.update({ shipping_draft: null, shipping_total_applied: 0, updated_at: new Date().toISOString() })
+				.update({ shipping_draft: null, shipping_total_applied: 0, coupon_id: null, updated_at: new Date().toISOString() })
 				.eq('id', cartId)
 		} catch (clearErr) {
 			console.warn(

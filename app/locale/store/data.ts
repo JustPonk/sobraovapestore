@@ -699,3 +699,53 @@ export async function getStoreComboBySlug(slug: string): Promise<StoreCombo | nu
 	if (!data) return null
 	return buildStoreCombo(data as StoreRawCombo)
 }
+
+export interface ComboComponentPrice {
+	/** Precio unitario prorrateado del componente dentro del combo (con IGV). */
+	price: number
+	/** Unidades de este producto que trae el combo. */
+	quantity: number
+}
+
+/**
+ * Precios prorrateados de cada componente de los combos indicados, calculados
+ * en el servidor con la misma fórmula que usa el carrito local
+ * (`addComboToCart`). El servidor nunca confía en el precio que manda el
+ * navegador: este mapa es la única fuente válida del precio de un combo.
+ */
+export async function getComboComponentPrices(
+	comboIds: string[]
+): Promise<Map<string, Map<string, ComboComponentPrice>>> {
+	const result = new Map<string, Map<string, ComboComponentPrice>>()
+	const ids = Array.from(new Set(comboIds.filter(Boolean)))
+	if (!ids.length) return result
+
+	const supabase = createAdminClient()
+	const { data, error } = await supabase
+		.from('combos')
+		.select(STORE_COMBO_SELECT)
+		.in('id', ids)
+		.eq('is_active', true)
+
+	if (error) {
+		console.error('[getComboComponentPrices] error:', error.message)
+		return result
+	}
+
+	for (const raw of (data ?? []) as StoreRawCombo[]) {
+		const combo = buildStoreCombo(raw)
+		if (!combo) continue
+		const ratio = combo.componentTotal > 0 ? combo.displayPrice / combo.componentTotal : 1
+		const components = new Map<string, ComboComponentPrice>()
+		for (const component of combo.components) {
+			const price = Math.round(component.displayPrice * ratio * 100) / 100
+			const previous = components.get(component.productId)
+			components.set(component.productId, {
+				price,
+				quantity: (previous?.quantity ?? 0) + component.quantity,
+			})
+		}
+		result.set(combo.id, components)
+	}
+	return result
+}

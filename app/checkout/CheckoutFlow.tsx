@@ -147,8 +147,23 @@ const CheckoutCartSummary: React.FC<{ cart: CartPayload }> = ({ cart }) => {
 				</div>
 				<div className="flex items-center justify-between gap-4">
 					<span className="font-bold text-slate-600">Descuento</span>
-					<span className="font-bold text-slate-900">{formatPEN(totals.discount_total)}</span>
+					<span className="font-bold text-slate-900">
+						{formatPEN(Math.max(0, totals.discount_total - (totals.coupon_discount ?? 0)))}
+					</span>
 				</div>
+				{totals.applied_coupon_id && !totals.coupon_error ? (
+					<div className="flex items-center justify-between gap-4">
+						<span className="font-bold text-slate-600">Cupón {totals.applied_coupon_code ?? ''}</span>
+						<span className="font-bold text-rose-600">
+							{totals.coupon_free_shipping ? 'Envío gratis' : `− ${formatPEN(totals.coupon_discount ?? 0)}`}
+						</span>
+					</div>
+				) : null}
+				{totals.coupon_error ? (
+					<p className="text-xs font-semibold text-rose-600">
+						Cupón {totals.applied_coupon_code ?? ''}: {totals.coupon_error} Quítalo desde el carrito.
+					</p>
+				) : null}
 				<div className="flex items-center justify-between gap-4">
 					<span className="font-bold text-slate-600">Envío</span>
 					<span className="font-bold text-slate-900">{formatPEN(totals.shipping_total)}</span>

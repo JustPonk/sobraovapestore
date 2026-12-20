@@ -7,8 +7,10 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { formatPEN } from '@/utils/format'
 import PurchaseSteps from '@/app/components/purchaseSteps/purchaseSteps'
 import {
+	applyCouponToCart,
 	getCurrentCart,
 	removeCartLine,
+	removeCouponFromCart,
 	syncLocalCartToDb,
 	updateCartLineQty,
 	type ActionState,
@@ -118,8 +120,47 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 		}
 	}, [syncState])
 
+	const [couponInput, setCouponInput] = useState('')
+	const [couponMessage, setCouponMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+	const [isCouponPending, setIsCouponPending] = useState(false)
+
+	const onApplyCoupon = async () => {
+		const code = couponInput.trim()
+		if (!code || isCouponPending) return
+		setIsCouponPending(true)
+		setCouponMessage(null)
+		try {
+			const res = await applyCouponToCart(code)
+			if (res.ok && res.data) {
+				setCart(res.data as CartPayload)
+				setCouponInput('')
+				setCouponMessage({ tone: 'ok', text: res.message ?? 'Cupón aplicado.' })
+			} else {
+				setCouponMessage({ tone: 'error', text: res.message ?? 'No se pudo aplicar el cupón.' })
+			}
+		} catch {
+			setCouponMessage({ tone: 'error', text: 'No se pudo aplicar el cupón. Inténtalo de nuevo.' })
+		} finally {
+			setIsCouponPending(false)
+		}
+	}
+
+	const onRemoveCoupon = async () => {
+		if (isCouponPending) return
+		setIsCouponPending(true)
+		setCouponMessage(null)
+		try {
+			const res = await removeCouponFromCart()
+			if (res.ok && res.data) setCart(res.data as CartPayload)
+		} finally {
+			setIsCouponPending(false)
+		}
+	}
+
 	const totals = cart?.totals
 	const items = cart?.lines ?? []
+	const couponDiscount = totals?.coupon_discount ?? 0
+	const productDiscount = Math.max(0, (totals?.discount_total ?? 0) - couponDiscount)
 	const storedCount = typeof window !== 'undefined' ? getStoredCart().length : 0
 	// El subtotal incluye el precio anterior; para el envío gratis solo cuenta lo que realmente se paga.
 	const paidNet = (totals?.subtotal ?? 0) - (totals?.discount_total ?? 0) / 1.18
@@ -590,25 +631,80 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 						</div>
 
 						<div className="pt-1 flex flex-col gap-3 sm:flex-row sm:items-end">
-							<div className="w-full max-w-[280px] space-y-2">
-								<label className="block text-[0.62rem] font-black uppercase tracking-[0.2em] text-slate-500">
+							<div className="w-full max-w-[360px] space-y-2">
+								<label
+									htmlFor="cart-coupon-code"
+									className="block text-[0.62rem] font-black uppercase tracking-[0.2em] text-slate-500"
+								>
 									Cupón
 								</label>
-								<div className="flex flex-col gap-2 sm:flex-row">
-									<input
-										type="text"
-										placeholder="Coupon code"
-										disabled
-										className="w-full rounded-none border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1f2a9b]/20"
-									/>
-									<button
-										type="button"
-										disabled
-										className="w-full rounded-none bg-slate-100 px-6 py-3 text-[0.72rem] font-black uppercase tracking-[0.22em] text-slate-600 transition hover:bg-slate-200 disabled:cursor-not-allowed sm:w-auto"
+								{!cart?.is_user ? (
+									<p className="text-sm font-semibold text-slate-600">
+										<Link
+											href="/iniciar-sesion"
+											className="font-black text-[#1f2a9b] underline underline-offset-2"
+										>
+											Inicia sesión
+										</Link>{' '}
+										para usar un cupón.
+									</p>
+								) : totals?.applied_coupon_id ? (
+									<div className="space-y-1">
+										<div className="flex items-center justify-between gap-3 border border-slate-300 bg-white px-4 py-3">
+											<span className="text-sm font-black uppercase tracking-[0.12em] text-[#111111]">
+												{totals.applied_coupon_code ?? 'Cupón'}
+											</span>
+											<button
+												type="button"
+												onClick={onRemoveCoupon}
+												disabled={isCouponPending}
+												className="text-[0.68rem] font-black uppercase tracking-[0.18em] text-rose-600 transition hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+											>
+												Quitar
+											</button>
+										</div>
+										{totals.coupon_error ? (
+											<p className="text-xs font-semibold text-rose-600">{totals.coupon_error}</p>
+										) : totals.coupon_free_shipping ? (
+											<p className="text-xs font-semibold text-emerald-700">Envío gratis aplicado.</p>
+										) : null}
+									</div>
+								) : (
+									<form
+										className="flex flex-col gap-2 sm:flex-row"
+										onSubmit={(e) => {
+											e.preventDefault()
+											void onApplyCoupon()
+										}}
 									>
-										Aplicar cupón
-									</button>
-								</div>
+										<input
+											id="cart-coupon-code"
+											type="text"
+											placeholder="Código de cupón"
+											value={couponInput}
+											onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+											maxLength={40}
+											autoComplete="off"
+											disabled={isCouponPending}
+											className="w-full rounded-none border border-slate-300 bg-white px-4 py-3 text-sm font-semibold uppercase text-slate-800 placeholder:normal-case placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1f2a9b]/20"
+										/>
+										<button
+											type="submit"
+											disabled={isCouponPending || !couponInput.trim()}
+											className="w-full rounded-none bg-slate-100 px-6 py-3 text-[0.72rem] font-black uppercase tracking-[0.22em] text-slate-600 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+										>
+											{isCouponPending ? 'Aplicando…' : 'Aplicar cupón'}
+										</button>
+									</form>
+								)}
+								{couponMessage ? (
+									<p
+										className={`text-xs font-semibold ${couponMessage.tone === 'ok' ? 'text-emerald-700' : 'text-rose-600'}`}
+										role="status"
+									>
+										{couponMessage.text}
+									</p>
+								) : null}
 							</div>
 						</div>
 					</section>
@@ -649,12 +745,20 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 										{formatPEN((totals?.subtotal ?? 0) + (totals?.igv_total ?? 0))}
 									</span>
 								</div>
-								{totals && totals.discount_total && totals.discount_total > 0 ? (
+								{productDiscount > 0 ? (
 									<div className="flex items-center justify-between gap-3">
 										<span className="font-semibold text-slate-700">Descuento</span>
 										<span className="font-black text-rose-600">
-											− {formatPEN(totals.discount_total)}
+											− {formatPEN(productDiscount)}
 										</span>
+									</div>
+								) : null}
+								{couponDiscount > 0 ? (
+									<div className="flex items-center justify-between gap-3">
+										<span className="font-semibold text-slate-700">
+											Cupón {totals?.applied_coupon_code ?? ''}
+										</span>
+										<span className="font-black text-rose-600">− {formatPEN(couponDiscount)}</span>
 									</div>
 								) : null}
 							</div>
