@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
 			? process.env.NEXT_PUBLIC_SITE_URL.trim()
 			: undefined
 
-	const { error } = await sb.auth.signUp({
+	const { data: signUpData, error } = await sb.auth.signUp({
 		email,
 		password,
 		options: {
@@ -103,6 +103,16 @@ export async function POST(req: NextRequest) {
 			})
 		}
 		return NextResponse.json({ ok: false, message: msg })
+	}
+
+	// Supabase no avisa si el correo ya tenía cuenta: devuelve un usuario sin
+	// identidades y no envía ningún correo. Lo decimos claro en vez de "revisa tu correo".
+	if (signUpData.user && (signUpData.user.identities?.length ?? 0) === 0) {
+		return NextResponse.json({
+			ok: false,
+			message:
+				'Ya existe una cuenta con este correo. Inicia sesión o usa "¿Olvidaste tu contraseña?".',
+		})
 	}
 
 	return NextResponse.json({

@@ -119,14 +119,10 @@ async function readVariantBatch(
 	if (error) {
 		console.error('[readVariantBatch] PostgREST error:', error)
 	}
-	console.log('[readVariantBatch] input variantIds:', uniqueIds)
-	console.log('[readVariantBatch] raw rows returned (pre-filter):', (data ?? []).length)
 	if ((data ?? []).length > 0) {
-		console.log('[readVariantBatch] raw row ids received:', (data as unknown as Array<{ id: string }>).map((r) => r.id))
 	}
 
 	const byId: Record<string, VariantPriced> = {}
-	const foundIds: string[] = []
 	for (const row of (data ?? []) as unknown as Array<{
 		id: string
 		sku: string
@@ -163,7 +159,6 @@ async function readVariantBatch(
 				: []
 		const product = productList.find((p) => p.is_active !== false) ?? productList[0] ?? null
 		if (!variantActive || !product) {
-			console.log('[readVariantBatch] skipping inactive variant/product:', row.id, 'variantActive=', variantActive, 'product?', !!product)
 			continue
 		}
 		const imgs = (row.primary_img as unknown as Array<{ image_url: string; position: number }> | null) ?? []
@@ -172,7 +167,6 @@ async function readVariantBatch(
 		const qty = inv.reduce((s, r) => s + (Number(r.quantity) || 0), 0)
 		const res = inv.reduce((s, r) => s + (Number(r.reserved_quantity) || 0), 0)
 		const compareAt = Number(product.compare_at_price)
-		foundIds.push(row.id)
 		byId[row.id] = {
 			id: row.id,
 			sku: row.sku,
@@ -190,8 +184,6 @@ async function readVariantBatch(
 			available: Math.max(0, qty - res),
 		}
 	}
-	const notFound = uniqueIds.filter((id) => !foundIds.includes(id))
-	console.log('[readVariantBatch] variantIds NOT found or inactive:', notFound)
 	return byId
 }
 
@@ -409,8 +401,10 @@ function withCouponTotals(totals: CartTotals, result: CouponEvaluation): CartTot
 async function getRequestIp(): Promise<string | null> {
 	try {
 		const h = await headers()
+		// La IP la fija el proxy del hosting; nunca se toma lo que mande el navegador.
+		const real = h.get('x-real-ip')?.trim()
 		const forwarded = h.get('x-forwarded-for')?.split(',')[0]?.trim()
-		return forwarded || h.get('x-real-ip')?.trim() || null
+		return real || forwarded || null
 	} catch {
 		return null
 	}
@@ -466,7 +460,6 @@ async function ensureCart(
 				.order('created_at', { ascending: false })
 				.limit(1)
 				.maybeSingle()
-			console.log('[ensureCart] user mode select existing:', existing.data, 'error:', existing.error)
 			if (existing.error) console.error('[ensureCart] user mode SELECT PostgREST error:', existing.error)
 			const row = (existing.data as unknown as { id: string } | null) ?? null
 			if (row) return row.id
@@ -475,7 +468,6 @@ async function ensureCart(
 				.insert({ user_id: scope.userId, status: 'active' })
 				.select('id')
 				.single()
-			console.log('[ensureCart] user mode insert:', insertRes.data, 'error:', insertRes.error)
 			return (insertRes.data as unknown as { id: string } | null)?.id ?? null
 		} else {
 			const existing = await admin
@@ -487,7 +479,6 @@ async function ensureCart(
 				.order('created_at', { ascending: false })
 				.limit(1)
 				.maybeSingle()
-			console.log('[ensureCart] guest mode sessionId=', scope.sessionId, 'existing.data=', existing.data, 'error:', existing.error)
 			if (existing.error) console.error('[ensureCart] guest mode SELECT PostgREST error:', existing.error)
 			const row = (existing.data as unknown as { id: string } | null) ?? null
 			if (row) return row.id
@@ -496,7 +487,6 @@ async function ensureCart(
 				.insert({ session_id: scope.sessionId, user_id: null, status: 'active' })
 				.select('id')
 				.single()
-			console.log('[ensureCart] guest mode new cart insert:', insertRes.data, 'error:', insertRes.error)
 			return (insertRes.data as unknown as { id: string } | null)?.id ?? null
 		}
 	} catch (err) {
@@ -653,7 +643,6 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 	const admin = createAdminClient()
 	if (!admin) return { ok: false, message: 'Sesión no disponible para sincronizar el carrito.' }
 	const cartId = await ensureCart(admin, scope)
-	console.log('[syncLocalCartToDb] ensureCart result cartId:', cartId, 'scope.mode:', scope.mode)
 	if (!cartId) {
 		return {
 			ok: false,
@@ -676,7 +665,6 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 
 	for (const row of incoming) {
 		const info = variantMap[row.variant_id]
-		console.log('[syncLocalCartToDb] check variant:', row.variant_id, 'info?', !!info, 'available:', info?.available)
 		if (!info) {
 			dropped.push({
 				variant_id: row.variant_id,
@@ -695,8 +683,6 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 		}
 		sanitized.push(row)
 	}
-	console.log('[syncLocalCartToDb] sanitized items count:', sanitized.length, 'dropped items count:', dropped.length)
-
 	// El unit_price del navegador se ignora: se guarda el precio calculado en el servidor.
 	const serverPrices = await resolveCartUnitPrices(
 		sanitized.map((line) => ({
@@ -726,7 +712,6 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 			existingQuery.is('combo_instance_id', null)
 		}
 		const existing = (await existingQuery.limit(1).maybeSingle()) as unknown as { data: { id: string; quantity: number } | null; error?: unknown }
-		console.log('[syncLocalCartToDb] existing cart_item for variant', line.variant_id, ':', existing.data?.id, 'error:', existing.error)
 		const safeQty = Math.min(
 			line.quantity,
 			Number(variantMap[line.variant_id].available) || line.quantity
@@ -743,7 +728,6 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 					combo_instance_id: line.combo_instance_id,
 				})
 				.eq('id', existing.data.id)
-			console.log('[syncLocalCartToDb] update cart_item result:', up)
 			if (up.error) console.error('[syncLocalCartToDb] update cart_item PostgREST error:', up.error)
 		} else {
 			const ins = await admin.from('cart_items').insert({
@@ -755,7 +739,7 @@ export async function syncLocalCartToDb(serverCart: Array<{ variant_id: string; 
 				combo_name: line.combo_name,
 				combo_instance_id: line.combo_instance_id,
 			})
-			console.log('[syncLocalCartToDb] insert cart_item result:', ins)
+			if (ins.error) console.error('[syncLocalCartToDb] insert cart_item PostgREST error:', ins.error)
 		}
 	}
 	const payload = await loadCartLines(admin, scope)
@@ -1206,7 +1190,6 @@ export interface PlaceOrderInput {
 	contact_email: string
 	terms_accepted: boolean
 	privacy_accepted: boolean
-	ip_address?: string | null
 	user_agent?: string | null
 	captcha_token?: string | null
 }
@@ -1214,7 +1197,10 @@ export interface PlaceOrderInput {
 const RECAPTCHA_MIN_SCORE = 0.5
 const MAX_ORDERS_PER_HOUR_PER_IP = 3
 const MIN_SECONDS_BETWEEN_GUEST_ORDERS = 180
-const MAX_PROOF_SUBMITS_PER_HOUR_PER_IP = 10
+// Tope de pedidos sin pago verificado creados en las últimas 2 horas (toda la tienda).
+// Evita que un script aparte todo el stock con pedidos falsos.
+const MAX_OPEN_UNPAID_ORDERS = 15
+const UNPAID_ORDER_TTL_HOURS = 2
 
 function isValidEmail(value: string | null | undefined): boolean {
 	const v = (value ?? '').trim()
@@ -1289,17 +1275,18 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 	}
 	if (!isValidEmail(input.contact_email)) return { ok: false, message: 'Ingresa un correo electrónico válido.' }
 
-	const captchaCheck = await verifyCaptchaOrSkip(input.captcha_token ?? null, input.ip_address ?? null)
+	const requestIp = await getRequestIp()
+	const captchaCheck = await verifyCaptchaOrSkip(input.captcha_token ?? null, requestIp)
 	if (!captchaCheck.ok) return { ok: false, message: captchaCheck.message }
 
 	const now = new Date()
 	const hourAgo = new Date(now.getTime() - 60 * 60 * 1000).toISOString()
 	const threeMinAgo = new Date(now.getTime() - MIN_SECONDS_BETWEEN_GUEST_ORDERS * 1000).toISOString()
-	if (input.ip_address) {
+	if (requestIp) {
 		const ipCount = ((await admin
 			.from('orders')
 			.select('id', { count: 'exact', head: true })
-			.eq('ip_address', input.ip_address)
+			.eq('ip_address', requestIp)
 			.gte('created_at', hourAgo)) as unknown as { count: number | null }).count ?? 0
 		if (ipCount >= MAX_ORDERS_PER_HOUR_PER_IP) {
 			return {
@@ -1309,10 +1296,10 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		}
 	}
 	if (scope.mode === 'guest') {
-		const lastGuest = ((await admin
-			.from('orders')
-			.select('created_at')
-			.eq('user_id', null)
+		// `.is` (no `.eq`) para comparar con null; por IP para no frenar a otros clientes.
+		let lastGuestQuery = admin.from('orders').select('created_at').is('user_id', null)
+		if (requestIp) lastGuestQuery = lastGuestQuery.eq('ip_address', requestIp)
+		const lastGuest = ((await lastGuestQuery
 			.order('created_at', { ascending: false })
 			.limit(1)
 			.maybeSingle()) as unknown as { data: { created_at: string } | null }).data
@@ -1321,6 +1308,20 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 				ok: false,
 				message: `Para continuar espera ${MIN_SECONDS_BETWEEN_GUEST_ORDERS} segundos entre pedidos.`,
 			}
+		}
+	}
+
+	const openSince = new Date(now.getTime() - UNPAID_ORDER_TTL_HOURS * 60 * 60 * 1000).toISOString()
+	const openUnpaid = ((await admin
+		.from('orders')
+		.select('id', { count: 'exact', head: true })
+		.eq('status', 'pending')
+		.gte('created_at', openSince)) as unknown as { count: number | null }).count ?? 0
+	if (openUnpaid >= MAX_OPEN_UNPAID_ORDERS) {
+		return {
+			ok: false,
+			message:
+				'Estamos recibiendo muchos pedidos en este momento. Inténtalo en unos minutos o escríbenos por WhatsApp para ayudarte.',
 		}
 	}
 
@@ -1622,7 +1623,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 	const seq = String(seqCount + 1).padStart(5, '0')
 	const finalOrderNumber = `SV-${ymd}-${seq}`
 
-	const reservationsDue = new Date(now.getTime() + 1 * 60 * 60 * 1000).toISOString()
+	const reservationsDue = new Date(now.getTime() + UNPAID_ORDER_TTL_HOURS * 60 * 60 * 1000).toISOString()
 
 	// BEGIN: atomic-ish block (best-effort atomicity via sequential writes + exception rollback)
 	let createdOrder: {
@@ -1638,7 +1639,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 	const insertedOrderItemIds: string[] = []
 
 	try {
-		console.log(`[placeOrderWithYape] STEP 1 (reservas) BEGIN; lines=${linesReady.length}`)
 		for (const line of linesReady) {
 			const warehouseResp = (await admin
 				.from('inventory')
@@ -1659,8 +1659,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			if (!warehouseResp.data) {
 				throw new Error(`No existe inventario para ${line.sku}.`)
 			}
-			const warehouseId = warehouseResp.data.warehouse_id
-			console.log(`[placeOrderWithYape] STEP 1 variant=${line.variant_id} sku=${line.sku} qty=${line.quantity} warehouseRowId=${warehouseResp.data.id} warehouseId=${warehouseId} available=${Number(warehouseResp.data.quantity) - Number(warehouseResp.data.reserved_quantity)}`)
 			// IMPORTANTE ESQUEMA stock_reservations: id + inventory_id (FK inventory NOT NULL) + cart_id + order_id + quantity.
 			// NO EXISTEN columnas: variant_id, warehouse_id, released_at. NO CAMBIAR SIN MIGRACIÓN.
 			const resResp = (await admin
@@ -1701,9 +1699,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 				)
 			}
 		}
-		console.log(`[placeOrderWithYape] STEP 1 (reservas) END; reservationIds=`, createdReservationIds)
-
-		console.log(`[placeOrderWithYape] STEP 2 (order create) BEGIN; orderNumber=${finalOrderNumber}`)
 		const orderInsPayload: Record<string, unknown> = {
 			order_number: finalOrderNumber,
 			user_id: userId,
@@ -1728,7 +1723,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			contact_email: contactEmail,
 			terms_accepted_at: acceptedAt,
 			privacy_accepted_at: acceptedAt,
-			ip_address: input.ip_address?.trim() || null,
+			ip_address: requestIp,
 			user_agent: input.user_agent?.trim() || null,
 		}
 		if (contactSnapshot) {
@@ -1757,8 +1752,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		}
 		if (!orderIns.data) throw new Error('No se pudo crear la orden (fila vacía).')
 		createdOrder = orderIns.data
-		console.log(`[placeOrderWithYape] STEP 2 (order create) END; orderId=${createdOrder.id}`)
-
 		if (appliedCoupon?.coupon_id && userId) {
 			// Canje atómico: bloquea el cupón y revalida límites. Si otro pedido
 			// agotó el cupón entre la vista previa y este punto, se revierte todo.
@@ -1774,14 +1767,9 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 					`${couponReasonMessage(redeemed.ok ? { ok: false, reason: 'error' } : redeemed)} Quita el cupón del carrito para continuar.`
 				)
 			}
-			console.log(`[placeOrderWithYape] STEP 2a (coupon redeem) OK; code=${redeemed.code} discount=${redeemed.discount}`)
 		}
 
-		console.log(`[placeOrderWithYape] STEP 2b (associate reservations) BEGIN; orderId=${createdOrder.id}`)
 		await admin.from('stock_reservations').update({ order_id: createdOrder.id }).in('id', createdReservationIds)
-		console.log(`[placeOrderWithYape] STEP 2b (associate reservations) END`)
-
-		console.log(`[placeOrderWithYape] STEP 3 (order items) BEGIN; lines=${linesReady.length}`)
 		for (const line of linesReady) {
 			const lineGross = line.quantity * line.price
 			let lineSubtotal: number
@@ -1809,9 +1797,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 				.single()) as unknown as { data: { id: string } | null }
 			if (ins.data) insertedOrderItemIds.push(ins.data.id)
 		}
-		console.log(`[placeOrderWithYape] STEP 3 (order items) END; insertedItemIds=`, insertedOrderItemIds)
-
-		console.log(`[placeOrderWithYape] STEP 4 (payment Yape) BEGIN; amount=${createdOrder.total}`)
 		const pay = (await admin
 			.from('payments')
 			.insert({
@@ -1828,9 +1813,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			.single()) as unknown as { data: { id: string } | null }
 		if (!pay.data) throw new Error('No se pudo inicializar el pago.')
 		createdPaymentId = pay.data.id
-		console.log(`[placeOrderWithYape] STEP 4 (payment Yape) END; paymentId=${createdPaymentId}`)
-
-		console.log(`[placeOrderWithYape] STEP 5 (audit log) BEGIN; orderId=${createdOrder.id}`)
 		await logAudit({
 			userId,
 			action: 'create',
@@ -1852,9 +1834,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			},
 			note: `Cliente generó pedido ${createdOrder.order_number} con pago Yape pendiente.`,
 		})
-		console.log(`[placeOrderWithYape] STEP 5 (audit log) END`)
-
-		console.log(`[placeOrderWithYape] STEP 6 (admin notif) BEGIN`)
 		try {
 			const adminRole = (await admin
 				.from('roles')
@@ -1876,9 +1855,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		} catch (notifErr) {
 			console.warn('[placeOrderWithYape] STEP 6 (admin notif) best-effort skipped:', notifErr instanceof Error ? notifErr.message : String(notifErr))
 		}
-		console.log(`[placeOrderWithYape] STEP 6 (admin notif) END`)
-
-		console.log(`[placeOrderWithYape] STEP 7 (emails) BEGIN`)
 		try {
 			const teamEmails = await getTeamNotificationEmails(admin)
 			await sendOrderEmails({
@@ -1904,9 +1880,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 				mailErr instanceof Error ? mailErr.message : String(mailErr)
 			)
 		}
-		console.log(`[placeOrderWithYape] STEP 7 (emails) END`)
-
-		console.log(`[placeOrderWithYape] STEP 8 (vaciar carrito) BEGIN; cartId=${cartId}`)
 		try {
 			await admin.from('cart_items').delete().eq('cart_id', cartId)
 			await admin
@@ -1919,7 +1892,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 				clearErr instanceof Error ? clearErr.message : String(clearErr)
 			)
 		}
-		console.log(`[placeOrderWithYape] STEP 8 (vaciar carrito) END`)
 	} catch (e) {
 		console.error(
 			'[placeOrderWithYape] CAUGHT THROW (will ROLLBACK):',
@@ -1929,7 +1901,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		)
 		const msg = e instanceof Error ? e.message : 'Error inesperado al generar la orden.'
 		if (createdReservationIds.length) {
-			console.log(`[placeOrderWithYape] ROLLBACK: releasing ${createdReservationIds.length} reservations`)
 			await admin
 				.from('stock_reservations')
 				.update({ status: 'released' })
@@ -1960,11 +1931,9 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			}
 		}
 		if (createdPaymentId) {
-			console.log(`[placeOrderWithYape] ROLLBACK: deleting payment ${createdPaymentId}`)
 			await admin.from('payments').delete().eq('id', createdPaymentId)
 		}
 		if (createdOrder) {
-			console.log(`[placeOrderWithYape] ROLLBACK: deleting order ${createdOrder.id} and its items`)
 			if (insertedOrderItemIds.length) {
 				await admin.from('order_items').delete().in('id', insertedOrderItemIds)
 			}
@@ -1983,106 +1952,6 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			payment_id: createdPaymentId as string,
 			contact_email: contactEmail,
 			contact_recipient_name: contactSnapshot?.recipient_name ?? null,
-		},
-	}
-}
-
-export async function submitPaymentProof(
-	paymentId: string,
-	orderId: string,
-	providerReference: string,
-	proofPublicUrl: string,
-	extra?: { captcha_token?: string | null; ip_address?: string | null }
-): Promise<ActionState<{ payment_id: string; order_id: string; order_status: string }>> {
-	const admin = createAdminClient()
-	if (!admin) return { ok: false, message: 'No disponible en este momento.' }
-	if (!providerReference.trim()) {
-		return { ok: false, message: 'Ingresa el número de operación de Yape.' }
-	}
-	if (!proofPublicUrl) {
-		return { ok: false, message: 'Adjunta la captura del comprobante Yape.' }
-	}
-
-	const captchaCheck = await verifyCaptchaOrSkip(extra?.captcha_token ?? null, extra?.ip_address ?? null)
-	if (!captchaCheck.ok) return { ok: false, message: captchaCheck.message }
-
-	const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
-	const orderRowForProof = (await admin
-		.from('orders')
-		.select('id, ip_address')
-		.eq('id', orderId)
-		.limit(1)
-		.maybeSingle()) as unknown as { data: { id: string; ip_address: string | null } | null }
-	const resolvedIp = extra?.ip_address?.trim() || orderRowForProof.data?.ip_address || null
-	if (resolvedIp) {
-		const recentProofs = ((await admin
-			.from('orders')
-			.select('id', { count: 'exact', head: true })
-			.eq('ip_address', resolvedIp)
-			.gte('updated_at', hourAgo)) as unknown as { count: number | null }).count ?? 0
-		if (recentProofs >= MAX_PROOF_SUBMITS_PER_HOUR_PER_IP) {
-			return {
-				ok: false,
-				message: `Límite alcanzado: máximo ${MAX_PROOF_SUBMITS_PER_HOUR_PER_IP} envíos de comprobante por hora. Inténtalo más tarde.`,
-			}
-		}
-	}
-
-	const ref = providerReference.trim()
-	const existing = (await admin
-		.from('payments')
-		.select('id')
-		.eq('provider_reference', ref)
-		.neq('id', paymentId)
-		.limit(1)
-		.maybeSingle()) as unknown as { data: { id: string } | null }
-	if (existing.data) {
-		return {
-			ok: false,
-			message: 'Este comprobante ya fue registrado en otro pedido. Verifica el número de operación.',
-		}
-	}
-	const p0 = (await admin
-		.from('payments')
-		.select('id, order_id, status, method')
-		.eq('id', paymentId)
-		.eq('order_id', orderId)
-		.limit(1)
-		.maybeSingle()) as unknown as {
-		data: { id: string; order_id: string; status: string; method: string } | null
-	}
-	if (!p0.data) return { ok: false, message: 'Pago no encontrado.' }
-	if (p0.data.status !== 'pending') return { ok: false, message: 'Este pago ya no está pendiente.' }
-	const updateRes = await admin
-		.from('payments')
-		.update({
-			provider_reference: ref,
-			proof_url: proofPublicUrl,
-			updated_at: new Date().toISOString(),
-		})
-		.eq('id', paymentId)
-	if (updateRes.error) {
-		if (updateRes.error.code === '23505' && /uniq_payments_provider_reference/.test(updateRes.error.message || '')) {
-			return {
-				ok: false,
-				message: 'Este comprobante ya fue registrado en otro pedido. Verifica el número de operación.',
-			}
-		}
-		return { ok: false, message: updateRes.error.message || 'No se pudo guardar el comprobante.' }
-	}
-	const orderRow = (await admin
-		.from('orders')
-		.select('id, status')
-		.eq('id', orderId)
-		.limit(1)
-		.single()) as unknown as { data: { id: string; status: string } | null }
-
-	return {
-		ok: true,
-		data: {
-			payment_id: paymentId,
-			order_id: orderId,
-			order_status: orderRow.data?.status ?? 'pending',
 		},
 	}
 }

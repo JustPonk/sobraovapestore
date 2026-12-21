@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
+import { publicOrigin } from '@/utils/publicOrigin'
 import { updateSession } from '@/utils/supabase/proxy'
 
 const GUEST_COOKIE = 'sv_guest_session'
@@ -17,8 +18,8 @@ export async function proxy(request: NextRequest) {
 	// Supabase puede recurrir al Site URL raíz si el destino solicitado no está
 	// en su lista de redirecciones. Enviar el código al mismo callback de OAuth.
 	if (request.nextUrl.pathname === '/' && request.nextUrl.searchParams.has('code')) {
-		const callback = request.nextUrl.clone()
-		callback.pathname = '/api/auth/callback'
+		const callback = new URL('/api/auth/callback', publicOrigin(request))
+		request.nextUrl.searchParams.forEach((value, key) => callback.searchParams.set(key, value))
 		callback.searchParams.set('next', '/tienda')
 		return NextResponse.redirect(callback)
 	}

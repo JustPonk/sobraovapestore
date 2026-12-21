@@ -467,27 +467,12 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 		}
 	}
 
-	const readIpAndUa = async (): Promise<{ ip: string | null; ua: string | null }> => {
-		try {
-			const ua = typeof navigator !== 'undefined' ? navigator.userAgent ?? null : null
-			let ip: string | null = null
-			try {
-				const resp = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
-				if (resp.ok) {
-					const p = (await resp.json()) as { ip?: string } | null
-					if (p?.ip) ip = p.ip
-				}
-			} catch {
-				ip = null
-			}
-			return { ip, ua }
-		} catch {
-			return { ip: null, ua: null }
-		}
-	}
+	// La IP la obtiene el servidor; aquí solo se envía el navegador usado.
+	const readUserAgent = (): string | null =>
+		typeof navigator !== 'undefined' ? navigator.userAgent ?? null : null
 
 	const buildPlacePayload = async (): Promise<PlaceOrderInput> => {
-		const { ip, ua } = await readIpAndUa()
+		const ua = readUserAgent()
 		const contact_email = effectiveEmail.trim()
 		const base: PlaceOrderInput = {
 			address_mode: addressMode,
@@ -495,7 +480,6 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 			contact_email,
 			terms_accepted: isAuthenticated || termsAccepted,
 			privacy_accepted: isAuthenticated || privacyAccepted,
-			ip_address: ip,
 			user_agent: ua,
 			captcha_token: null,
 		}
@@ -547,7 +531,14 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 				setPostSignupState({ status: 'error', message: error.message || 'No se pudo crear la cuenta.' })
 				return
 			}
-			void data
+			if (data.user && (data.user.identities?.length ?? 0) === 0) {
+				setPostSignupState({
+					status: 'error',
+					message:
+						'Ya existe una cuenta con este correo. Puedes iniciar sesión desde el botón superior — tu pedido ya quedó registrado con nosotros sin cuenta de todos modos.',
+				})
+				return
+			}
 			setPostSignupState({
 				status: 'ok',
 				message:
