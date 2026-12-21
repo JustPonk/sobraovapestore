@@ -218,6 +218,24 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
     function liberar() {
       busy = false; libreDesde = performance.now() + PAUSA_MS;
       later(() => { if (!busy) setBloqueado(false); }, PAUSA_MS);
+      programarAuto(); // cada cambio (manual o automático) reinicia la cuenta
+    }
+
+    /* ---------- reproducción automática ---------- */
+    // Si nadie toca la vitrina, avanza sola cada AUTO_MS. Se detiene fuera de
+    // pantalla, con la pestaña oculta, con "reducir movimiento" o mientras el
+    // usuario arrastra o está sobre un botón (p. ej. a punto de comprar).
+    const AUTO_MS = 5000;
+    let autoT = 0, enVista = true;
+    function programarAuto() {
+      clearTimeout(autoT);
+      if (reduce || N < 2 || !enVista || document.hidden) return;
+      autoT = window.setTimeout(() => {
+        const section = stage.closest('section');
+        const ocupado = busy || sx !== null || performance.now() < libreDesde
+          || !!section?.matches(':focus-within') || !!section?.querySelector('button:hover, a:hover');
+        if (ocupado) programarAuto(); else go(1);
+      }, AUTO_MS);
     }
     // continuar: pasos encadenados de un mismo clic en los puntos (no pasan por el bloqueo).
     function go(dir: number, steps = 1, continuar = false) {
@@ -279,10 +297,15 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
     addEventListener('keydown', key); stage.addEventListener('pointerdown', down); stage.addEventListener('pointerup', up);
     stage.addEventListener('pointercancel', cancel); stage.addEventListener('pointerleave', cancel);
     const ro = new ResizeObserver(resize); ro.observe(stage);
-    resize(); buildRing();
+    const io = new IntersectionObserver(([e]) => { enVista = e.isIntersecting; programarAuto(); }, { threshold: 0.35 });
+    io.observe(stage);
+    const vis = () => programarAuto();
+    document.addEventListener('visibilitychange', vis);
+    resize(); buildRing(); programarAuto();
 
     return () => {
       alive = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); ro.disconnect();
+      clearTimeout(autoT); io.disconnect(); document.removeEventListener('visibilitychange', vis);
       removeEventListener('keydown', key); stage.removeEventListener('pointerdown', down); stage.removeEventListener('pointerup', up);
       stage.removeEventListener('pointercancel', cancel); stage.removeEventListener('pointerleave', cancel);
       items.replaceChildren();
