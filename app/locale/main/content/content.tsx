@@ -1,7 +1,7 @@
 import ClientSection from './clientSection'
 import SobraoMessage from './sobraoMessage'
 import PromotionsCarrusel, { type PromoCarouselItem } from './PromotionsCarrusel'
-import { getStoreProducts } from '@/app/locale/store/data'
+import { getStoreCombos, getStoreProducts } from '@/app/locale/store/data'
 
 function roundCurrency(value: number) {
         return Math.round(value * 100) / 100
@@ -27,7 +27,42 @@ function resolveOriginalPrice(item: Awaited<ReturnType<typeof getStoreProducts>>
         return roundCurrency(currentPrice + item.promotion.discountValue)
 }
 
+/** Combos activos con stock y ahorro real frente a comprar sus productos por separado. */
+async function getComboCarouselItems(): Promise<Array<{ item: PromoCarouselItem; discount: number }>> {
+	const combos = await getStoreCombos()
+	return combos
+		.filter((combo) => combo.hasStock && combo.displayPrice > 0 && combo.componentTotal > combo.displayPrice)
+		.map((combo) => {
+			const discount = combo.componentTotal - combo.displayPrice
+			return {
+				discount,
+				item: {
+					id: `combo-${combo.id}`,
+					name: combo.name,
+					imageSrc: combo.imageUrl,
+					originalPrice: combo.componentTotal,
+					currentPrice: combo.displayPrice,
+					discountBadgeSrc: '/icons/iconpromo-mainpage.png',
+					discountLabel: `-${Math.round((discount / combo.componentTotal) * 100)}%`,
+					href: `/combo/${encodeURIComponent(combo.slug)}`,
+				},
+			}
+		})
+}
+
 async function getPromotionCarouselItems(): Promise<PromoCarouselItem[]> {
+	const [productItems, comboItems] = await Promise.all([
+		getProductCarouselItems(),
+		getComboCarouselItems().catch(() => []),
+	])
+	// Productos y combos juntos, de mayor a menor ahorro.
+	return [...productItems, ...comboItems]
+		.sort((left, right) => right.discount - left.discount)
+		.slice(0, 10)
+		.map(({ item }) => item)
+}
+
+async function getProductCarouselItems(): Promise<Array<{ item: PromoCarouselItem; discount: number }>> {
         const products = await getStoreProducts()
 
         return products
@@ -48,21 +83,18 @@ async function getPromotionCarouselItems(): Promise<PromoCarouselItem[]> {
                         }
                 })
                 .filter(({ hasRealPromotion }) => hasRealPromotion)
-                .sort((left, right) => {
-                        const leftDiscount = left.originalPrice - left.currentPrice
-                        const rightDiscount = right.originalPrice - right.currentPrice
-                        return rightDiscount - leftDiscount
-                })
-                .slice(0, 8)
                 .map(({ item, currentPrice, originalPrice }) => ({
-                        id: item.id,
-                        name: [item.brandName, item.name].filter(Boolean).join(' '),
-                        imageSrc: item.imageSrc,
-                        originalPrice,
-                        currentPrice,
-						discountBadgeSrc: '/icons/iconpromo-mainpage.png',
-                        discountLabel: item.promotionLabel || undefined,
-                        href: `/producto/${encodeURIComponent(item.slug)}`,
+                        discount: originalPrice - currentPrice,
+                        item: {
+                                id: item.id,
+                                name: [item.brandName, item.name].filter(Boolean).join(' '),
+                                imageSrc: item.imageSrc,
+                                originalPrice,
+                                currentPrice,
+                                discountBadgeSrc: '/icons/iconpromo-mainpage.png',
+                                discountLabel: item.promotionLabel || undefined,
+                                href: `/producto/${encodeURIComponent(item.slug)}`,
+                        },
                 }))
 }
 
