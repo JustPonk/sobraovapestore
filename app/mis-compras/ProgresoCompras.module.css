@@ -1,0 +1,182 @@
+/* Progreso de compras: escenario azul profundo de la marca (como el loader y la
+   vitrina), anillo neón hacia la próxima recompensa y barra rosa que suelta humo. */
+
+.card {
+  --blue: #2b1f97; --deep: #0e0c33; --lila: #dedcff; --pink: #ff4f79;
+  position: relative; overflow: hidden; isolation: isolate;
+  border-radius: 1.75rem; padding: 22px 20px 24px;
+  color: #fff;
+  background:
+    radial-gradient(60% 90% at 12% 30%, rgba(255,79,121,.22), transparent 60%),
+    radial-gradient(80% 120% at 85% 0%, #3a2bc0 0%, var(--blue) 45%, var(--deep) 100%);
+  box-shadow: 0 22px 50px rgba(31,42,155,.28), inset 0 1px 0 rgba(255,255,255,.12);
+}
+/* líneas verticales del escenario */
+.card::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 80px);
+}
+
+.layout { display: grid; gap: 22px; align-items: center; }
+@media (min-width: 640px) {
+  .card { padding: 28px 32px 30px; }
+  .layout { grid-template-columns: auto 1fr; gap: 36px; }
+}
+
+/* ---------- anillo ---------- */
+.gauge { position: relative; width: 132px; aspect-ratio: 1; justify-self: center; }
+.spark {
+  position: absolute; inset: -8px; border-radius: 50%; border: 2px solid transparent;
+  background: conic-gradient(from 0deg, transparent 0 70%, rgba(255,79,121,.9) 90%, #fff 100%) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+          mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 8px rgba(255,79,121,.7));
+  animation: spin 3.2s linear infinite;
+}
+.ringSvg { width: 100%; height: 100%; rotate: -90deg; overflow: visible; }
+.track { fill: none; stroke: rgba(222,220,255,.16); stroke-width: 9; }
+.fill {
+  fill: none; stroke-width: 9; stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255,79,121,.8));
+  transition: stroke-dashoffset 1.6s cubic-bezier(.22,1,.36,1) .15s;
+}
+.gaugeText { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.pct { font-size: 30px; font-weight: 900; line-height: 1; letter-spacing: -.02em; }
+.pctLabel {
+  margin-top: 4px; max-width: 86px; font-size: 9.5px; font-weight: 800; line-height: 1.2;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--lila);
+}
+
+/* ---------- texto ---------- */
+.body { min-width: 0; }
+.kicker { margin: 0; font-size: 11px; font-weight: 900; letter-spacing: .25em; text-transform: uppercase; color: var(--pink); }
+.amount { margin: 6px 0 0; font-size: clamp(28px, 6vw, 40px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.amount span { font-size: .42em; font-weight: 700; color: rgba(222,220,255,.75); }
+.headline { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.88); }
+.headline strong { color: #fff; font-weight: 900; }
+.pink { color: var(--pink) !important; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ---------- recorrido ---------- */
+.road { position: relative; margin: 26px 18px 52px 0; }
+.roadBar { position: relative; height: 10px; border-radius: 99px; background: rgba(222,220,255,.16); }
+.roadFill {
+  position: relative; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #ff8fb0, var(--pink));
+  box-shadow: 0 0 14px rgba(255,79,121,.65);
+  transition: width 1.6s cubic-bezier(.22,1,.36,1) .15s;
+}
+.shimmer {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.7) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: shimmer 2.6s ease-in-out infinite;
+}
+/* punta brillante de la barra */
+.head {
+  position: absolute; right: -7px; top: 50%; width: 14px; height: 14px; translate: 0 -50%;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 4px rgba(255,79,121,.35), 0 0 18px 4px rgba(255,79,121,.9);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.puff {
+  position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  border-radius: 50%; filter: blur(7px); opacity: 0; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,79,121,.3) 60%, transparent);
+  animation: rise 2.8s ease-out infinite;
+  animation-delay: calc(var(--i) * .56s);
+}
+
+/* ---------- recompensas ---------- */
+.node {
+  position: absolute; top: 5px; translate: -50% -50%;
+  display: grid; justify-items: center; gap: 6px; z-index: 2;
+}
+.nodeIcon {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: #241b7a; color: rgba(222,220,255,.7);
+  border: 2px solid rgba(222,220,255,.25);
+  transition: background .3s, color .3s, transform .3s;
+}
+.nodeLabel {
+  position: absolute; top: 40px; width: 74px; text-align: center;
+  font-size: 10px; font-weight: 800; line-height: 1.15; text-transform: uppercase; letter-spacing: .04em;
+  color: rgba(222,220,255,.75);
+}
+.nodeLabel small { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: .8; }
+/* la última recompensa se alinea al borde para no salirse */
+.node:last-of-type .nodeLabel { right: -14px; text-align: right; }
+
+.done .nodeIcon {
+  background: var(--pink); color: #fff; border-color: #fff;
+  box-shadow: 0 0 16px rgba(255,79,121,.85);
+  animation: pop .6s cubic-bezier(.34,1.56,.64,1) both 1.2s;
+}
+.done .nodeLabel { color: #fff; }
+.next .nodeIcon {
+  color: #fff; border-color: var(--pink);
+  animation: beckon 1.8s ease-in-out infinite 1.8s;
+}
+.next .nodeLabel { color: #fff; }
+
+/* ---------- llamado a la acción ---------- */
+.cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 18px; border-radius: 14px;
+  background: var(--pink); color: #fff;
+  font-size: 12px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
+  box-shadow: 0 10px 24px rgba(255,79,121,.4);
+  transition: transform .2s, box-shadow .2s;
+}
+.cta:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255,79,121,.55); }
+.cta svg { transition: transform .2s; }
+.cta:hover svg { transform: translateX(3px); }
+
+/* ---------- celebración de una meta nueva ---------- */
+.celebrate {
+  position: absolute; left: 50%; top: 16px; z-index: 5; translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 10px 16px; border-radius: 99px;
+  background: #fff; color: var(--blue);
+  font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em;
+  box-shadow: 0 0 0 4px rgba(255,79,121,.35), 0 18px 40px rgba(14,12,51,.45);
+  animation: toast 4.2s cubic-bezier(.34,1.56,.64,1) both;
+}
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.burst i {
+  position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 2px;
+  background: var(--pink); rotate: var(--a);
+  animation: confetti 1s ease-out both .1s;
+}
+.burst i:nth-child(3n) { background: var(--lila); }
+.burst i:nth-child(4n) { background: #ffd166; border-radius: 50%; }
+
+/* ---------- keyframes ---------- */
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes shimmer { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(255,79,121,.15), 0 0 26px 8px rgba(255,79,121,.95); } }
+@keyframes rise {
+  0%   { opacity: 0; transform: translate(0, 0) scale(.4); }
+  25%  { opacity: .85; }
+  100% { opacity: 0; transform: translate(calc((var(--i) - 2) * 9px), -46px) scale(1.7); }
+}
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes beckon {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,79,121,.55); transform: scale(1); }
+  50% { box-shadow: 0 0 0 9px rgba(255,79,121,0); transform: scale(1.08); }
+}
+@keyframes toast {
+  0%   { opacity: 0; transform: translateY(-14px) scale(.8); }
+  10%  { opacity: 1; transform: none; }
+  85%  { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes confetti {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-60px) rotate(200deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card *, .card *::before, .card *::after { animation: none !important; transition: none !important; }
+  .puff { display: none; }
+  .celebrate { opacity: 1; }
+}
