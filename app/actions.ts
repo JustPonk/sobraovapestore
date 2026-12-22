@@ -5,6 +5,7 @@ import { cookies, headers } from 'next/headers'
 import { getComboComponentPrices } from '@/app/locale/store/data'
 import { logAudit } from '@/utils/audit/log'
 import { sendOrderEmails } from '@/utils/email/orderEmails'
+import { sendOrderPush } from '@/utils/push/orderPush'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import {
@@ -1854,6 +1855,11 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			}
 		} catch (notifErr) {
 			console.warn('[placeOrderWithYape] STEP 6 (admin notif) best-effort skipped:', notifErr instanceof Error ? notifErr.message : String(notifErr))
+		}
+		try {
+			await sendOrderPush({ id: createdOrder.id, order_number: createdOrder.order_number, total: Number(createdOrder.total) })
+		} catch (pushErr) {
+			console.warn('[placeOrderWithYape] push best-effort skipped:', pushErr instanceof Error ? pushErr.message : String(pushErr))
 		}
 		try {
 			const teamEmails = await getTeamNotificationEmails(admin)

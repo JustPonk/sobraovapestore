@@ -394,6 +394,12 @@ export default function PrivacyPage() {
 							cookies de publicidad comportamental, ni píxeles de remarketing sin tu
 							consentimiento expreso previo.
 						</p>
+						<p className={P}>
+							Para mejorar la tienda contamos cuántas visitas y vistas de producto hay por
+							día y desde qué tipo de página llegan (por ejemplo, un buscador o una red
+							social). Son totales anónimos: no usamos cookies para ello ni guardamos tu IP
+							ni ningún dato que te identifique.
+						</p>
 
 						<h2 className={H2}>11. Menores de edad</h2>
 						<p className={P}>

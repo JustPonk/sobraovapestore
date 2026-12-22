@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import FloatingActions from './components/floatingActions/floatingActions'
+import VisitCounter from './components/metrics/VisitCounter'
 import AgeGate from './components/ageGate/AgeGate'
 import PublicCatalogWebMcpTool from './components/agent/PublicCatalogWebMcpTool'
 import './globals.css'
@@ -110,6 +111,7 @@ export default function RootLayout({
 					}}
 				/>
 				<PublicCatalogWebMcpTool />
+				<VisitCounter />
 				<AgeGate />
 				{children}
 				<FloatingActions />
