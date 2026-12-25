@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
-import { getRelatedProducts, getStoreProductBySlug } from '@/app/locale/store/data'
+import { getRelatedProducts, getStoreCombos, getStoreProductBySlug } from '@/app/locale/store/data'
 import ProductDetail from '@/app/locale/store/components/ProductDetail'
 import RelatedProducts from '@/app/locale/store/components/RelatedProducts'
 import StoreCategorySubnav from '@/app/locale/store/components/StoreCategorySubnav'
@@ -47,7 +47,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
 		notFound()
 	}
 
-	const relatedProducts = await getRelatedProducts(product, 8)
+	const [relatedProducts, allCombos] = await Promise.all([getRelatedProducts(product, 8), getStoreCombos()])
+	// Lo que va con este producto sale de los combos que lo incluyen.
+	const ownCombos = allCombos.filter((combo) => combo.components.some((c) => c.productId === product.id))
+	const combos = ownCombos.filter((combo) => combo.hasStock)
+	const partners = [
+		...new Map(
+			ownCombos.flatMap((combo) => combo.components)
+				.filter((c) => c.productId !== product.id && c.stockAvailable > 0)
+				.map((c) => [c.productId, c])
+		).values(),
+	]
 	const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com').replace(/\/$/, '')
 	const fullName = [product.brandName, product.name].filter(Boolean).join(' ')
 	const productUrl = `${siteUrl}/producto/${encodeURIComponent(product.slug)}`
@@ -90,7 +100,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
 			<main className="pt-36 sm:pt-32">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">
-					<ProductDetail product={product} />
+					<ProductDetail key={product.id} product={product} combos={combos} partners={partners} />
 				</section>
 
 				<ProductReviews productId={product.id} rating={product.rating} count={product.reviewCount} />

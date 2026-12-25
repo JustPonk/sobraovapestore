@@ -13,6 +13,7 @@
  */
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './VitrinaPromociones.module.css';
 
@@ -49,9 +50,13 @@ type Props = {
   anchoCompleto?: boolean;
 };
 
+/** Producto en el estante: un enlace a su página; `u` es su posición respecto al centro. */
+type ItemEl = HTMLAnchorElement & { u?: number };
+
 const soles = (n: number) => 'S/ ' + n.toFixed(2);
 
 export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onComprarAhora, anchoCompleto = false }: Props) {
+  const router = useRouter();
   const stageRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLCanvasElement>(null);
@@ -82,7 +87,8 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
     // Con la animación (780 ms) quedan ~2,2 s entre un cambio y el siguiente.
     const PAUSA_MS = 1420;
     let DPR = 1, W = 0, H = 0, cur = 0, busy = false, libreDesde = 0, raf = 0, alive = true;
-    let ring = new Map<number, HTMLDivElement & { u?: number }>();
+    let downX = 0; // dónde empezó el toque, para distinguir clic de arrastre
+    let ring = new Map<number, ItemEl>();
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
 
@@ -95,8 +101,16 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
     const off = () => (mobile() ? W * 0.5 : Math.min(W * 0.37, 440));
 
     function makeItem(p: ProductoPromo) {
-      const d = document.createElement('div') as HTMLDivElement & { u?: number };
-      d.className = styles.item;
+      const d = document.createElement('a') as ItemEl;
+      d.className = styles.item; d.draggable = false;
+      if (p.href) d.href = p.href;
+      // El nombre ya es un enlace para teclado y lectores de pantalla.
+      d.tabIndex = -1;
+      d.addEventListener('click', e => {
+        if (Math.abs(e.clientX - downX) > 10) { e.preventDefault(); return; } // fue un arrastre
+        if (!p.href || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault(); router.push(p.href);
+      });
       const img = document.createElement('img');
       img.src = p.imagen; img.alt = p.nombre; img.draggable = false;
       const refl = document.createElement('div');
@@ -117,9 +131,10 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
         blur: m * 1.6 + Math.max(0, a - 1) * 2, z: 10 - Math.round(a * 3),
       };
     }
-    function apply(el: HTMLDivElement & { u?: number }, u: number, dy = 0, rot = 0) {
+    function apply(el: ItemEl, u: number, dy = 0, rot = 0) {
       const p = pose(u), k = Math.min(1, Math.abs(u)); el.u = u;
       el.style.transform = `translate(calc(-50% + ${p.x}px),${p.y + dy}px) rotate(${rot}deg) scale(${p.sc})`;
+      el.style.pointerEvents = Math.abs(u) < 1.5 ? 'auto' : 'none'; // los de fuera no se ven
       el.style.opacity = String(p.op); el.style.zIndex = String(p.z);
       el.style.filter = p.blur > 0.2 ? `blur(${p.blur}px) saturate(${1 - k * 0.4}) brightness(${1 - k * 0.2})` : '';
     }
@@ -226,6 +241,8 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
     // pantalla, con la pestaña oculta, con "reducir movimiento" o mientras el
     // usuario arrastra o está sobre un botón (p. ej. a punto de comprar).
     const AUTO_MS = 5000;
+    // En pantallas táctiles el «hover» se queda pegado tras tocar: ahí no cuenta.
+    const conMouse = matchMedia('(hover: hover)').matches;
     let autoT = 0, enVista = true;
     function programarAuto() {
       clearTimeout(autoT);
@@ -233,7 +250,7 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
       autoT = window.setTimeout(() => {
         const section = stage.closest('section');
         const ocupado = busy || sx !== null || performance.now() < libreDesde
-          || !!section?.matches(':focus-within') || !!section?.querySelector('button:hover, a:hover');
+          || !!section?.matches(':focus-within') || (conMouse && !!section?.querySelector('button:hover, a:hover'));
         if (ocupado) programarAuto(); else go(1);
       }, AUTO_MS);
     }
@@ -276,7 +293,7 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
       raf = requestAnimationFrame(step);
     }
     function finish(dir: number, next: number, steps: number) {
-      const nr = new Map<number, HTMLDivElement & { u?: number }>();
+      const nr = new Map<number, ItemEl>();
       for (const [o, el] of ring) { const n = o - dir; if (Math.abs(n) > 2) el.remove(); else nr.set(n, el); }
       nr.set(2 * dir, makeItem(P[mod(next + 2 * dir)])); ring = nr; cur = next;
       for (const [o, e] of ring) apply(e, o);
@@ -291,7 +308,10 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
       if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1);
     };
     let sx: number | null = null;
-    const down = (e: PointerEvent) => { if (!(e.target as Element).closest('button,a')) sx = e.clientX; };
+    const down = (e: PointerEvent) => {
+      downX = e.clientX;
+      if (!(e.target as Element).closest(`button,a:not(.${styles.item})`)) sx = e.clientX;
+    };
     const up = (e: PointerEvent) => { if (sx !== null) { const d = e.clientX - sx; if (Math.abs(d) > 40) go(d < 0 ? 1 : -1); sx = null; } };
     const cancel = () => { sx = null; };
     addEventListener('keydown', key); stage.addEventListener('pointerdown', down); stage.addEventListener('pointerup', up);
@@ -310,7 +330,7 @@ export default function VitrinaPromociones({ productos, onAgregarAlCarrito, onCo
       stage.removeEventListener('pointercancel', cancel); stage.removeEventListener('pointerleave', cancel);
       items.replaceChildren();
     };
-  }, [productos, N]);
+  }, [productos, N, router]);
 
   if (!N) return null;
   const p = productos[Math.min(idx, N - 1)];

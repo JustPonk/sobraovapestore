@@ -37,9 +37,11 @@
 .items { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .item {
   position: absolute; left: 50%; bottom: calc(var(--sb) + 26px);
+  /* Ancho propio de la foto: sin esto, al partir de left:50% se queda en media pantalla y en celular se aplasta. */
+  width: max-content;
   transform-origin: 50% 100%; will-change: transform, opacity, filter;
 }
-.item img { height: 100%; width: auto; display: block; position: relative; z-index: 1; }
+.item img { height: 100%; width: auto; max-width: none; display: block; position: relative; z-index: 1; }
 .item::before {
   content: ""; position: absolute; left: 8%; right: 8%; bottom: -7px; height: 16px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0,0,12,.75), transparent);

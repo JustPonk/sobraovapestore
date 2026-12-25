@@ -29,6 +29,7 @@ export type OrderView = {
 	subtotal: number
 	discount: number
 	shipping: number
+	freeShipping: boolean
 	total: number
 	couponCode: string | null
 	/** null = recojo en tienda (el pedido no guarda dirección). */
@@ -267,7 +268,7 @@ function OrderCard({ order, whatsapp }: { order: OrderView; whatsapp: string }) 
 								<MapPin className="h-3.5 w-3.5" aria-hidden="true" />
 								Envío
 							</dt>
-							<dd className="font-semibold">{order.shipping > 0 ? formatPEN(order.shipping) : 'Gratis'}</dd>
+							<dd className="font-semibold">{order.freeShipping ? 'Gratis' : order.shipping > 0 ? formatPEN(order.shipping) : 'Se paga aparte'}</dd>
 						</div>
 					) : null}
 					<div className="flex justify-between gap-4 border-t border-indigo-100 pt-2 text-base font-black text-[#1f2a9b]">
