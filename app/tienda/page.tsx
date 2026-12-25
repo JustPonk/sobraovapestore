@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/utils/seo'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
@@ -8,10 +9,12 @@ import StoreScrollTop from './StoreScrollTop'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-export const metadata: Metadata = {
-	title: 'Tienda | Sobrao Vape Store',
-	description: 'Catálogo de productos, promociones y stock disponible de Sobrao Vape Store.',
-}
+export const metadata: Metadata = pageMetadata({
+	title: 'Tienda de vapes',
+	description:
+		'Compra vapes originales en Lima: desechables, pods, equipos y combos con precio y stock al día. Envíos a todo el Perú. Solo mayores de 18 años.',
+	path: '/tienda',
+})
 
 interface TiendaPageProps {
 	searchParams?: Promise<{ filter?: string; q?: string }>

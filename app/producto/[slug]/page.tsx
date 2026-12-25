@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { describe, pageMetadata } from '@/utils/seo'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -22,15 +23,20 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 	const { slug } = await params
 	const product = await getStoreProductBySlug(slug)
 	if (!product) {
-		return { title: 'Producto no encontrado | Sobrao Vape Store' }
+		return { title: 'Producto no encontrado', robots: { index: false } }
 	}
-	const baseDesc = product.description?.replace(/\s+/g, ' ').trim().slice(0, 160)
-	return {
-		title: `${product.name} ${product.brandName ? `· ${product.brandName}` : ''} | Sobrao Vape Store`,
-		description:
-			baseDesc ||
-			`${product.name} — ${product.categoryName ?? 'Producto'} disponible en Sobrao Vape Store. Compra con envíos a todo Lima y Perú.`,
-	}
+	const fullName = [product.brandName, product.name].filter(Boolean).join(' ')
+	const price = product.variant?.displayPrice
+	return pageMetadata({
+		title: fullName,
+		description: describe(product.description, productFallback(fullName, price)),
+		path: `/producto/${encodeURIComponent(product.slug)}`,
+		image: product.imageSrc,
+	})
+}
+
+function productFallback(fullName: string, price?: number) {
+	return `Compra ${fullName} original${price ? ` a S/ ${price.toFixed(2)}` : ''} en Sobrao Vape Store. Envíos a Lima y todo el Perú. Solo mayores de 18 años.`
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
@@ -43,12 +49,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
 	const relatedProducts = await getRelatedProducts(product, 8)
 	const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com').replace(/\/$/, '')
+	const fullName = [product.brandName, product.name].filter(Boolean).join(' ')
 	const productUrl = `${siteUrl}/producto/${encodeURIComponent(product.slug)}`
 	const productStructuredData = {
 		'@context': 'https://schema.org',
 		'@type': 'Product',
-		name: product.name,
-		description: product.description ?? `${product.name} disponible en Sobrao Vape Store.`,
+		name: fullName,
+		description: describe(product.description, productFallback(fullName, product.variant?.displayPrice)),
 		image: product.imageSrc ? [product.imageSrc] : undefined,
 		sku: product.variant?.sku,
 		brand: product.brandName ? { '@type': 'Brand', name: product.brandName } : undefined,

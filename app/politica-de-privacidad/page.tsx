@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/utils/seo'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
@@ -9,11 +10,12 @@ import {
 	storefrontSectionTitleWrapClass,
 } from '@/app/locale/store/storeStyles'
 
-export const metadata: Metadata = {
-	title: 'Política de Privacidad | Sobrao Vape Store',
+export const metadata: Metadata = pageMetadata({
+	title: 'Política de Privacidad',
 	description:
 		'Política de Privacidad y protección de datos personales conforme Ley 29733 del Perú. Qué datos guardamos, para qué, cuánto tiempo y tus derechos ARSUL.',
-}
+	path: '/politica-de-privacidad',
+})
 
 const HIGHLIGHT_CARD =
 	'rounded-3xl border border-white/60 bg-white/80 p-6 shadow-[0_10px_40px_-12px_rgba(31,42,155,0.15)] backdrop-blur-sm sm:p-8'

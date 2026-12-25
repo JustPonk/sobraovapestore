@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/utils/seo'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
 import { storefrontFrameClass } from '@/app/locale/store/storeStyles'
 
-export const metadata: Metadata = {
-	title: 'Contacto | Sobrao Vape Store',
-	description: 'Canales oficiales de atención de Sobrao Vape Store: WhatsApp, Instagram y correo.',
-	alternates: { canonical: '/contacto' },
-}
+export const metadata: Metadata = pageMetadata({
+	title: 'Contacto',
+	description:
+		'Canales oficiales de atención de Sobrao Vape Store: WhatsApp, Instagram y correo.',
+	path: '/contacto',
+})
 
 export default function ContactoPage() {
 	return (

@@ -13,7 +13,8 @@ export const revalidate = 0
 const DEFAULT_SUPPORT_WHATSAPP = '51960714471'
 
 export const metadata: Metadata = {
-	title: 'Checkout | Sobrao Vape Store',
+	title: 'Checkout',
+	robots: { index: false },
 	description: 'Finaliza tu compra en Sobrao Vape Store con pago Yape manual seguro.',
 }
 

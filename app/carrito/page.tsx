@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export const metadata: Metadata = {
-	title: 'Carrito | Sobrao Vape Store',
+	title: 'Carrito',
+	robots: { index: false },
 	description: 'Resumen del carrito de Sobrao Vape Store con totales server-side y stock en tiempo real.',
 }
 

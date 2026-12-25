@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { describe, pageMetadata } from '@/utils/seo'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -19,15 +20,18 @@ export async function generateMetadata({ params }: ComboPageProps): Promise<Meta
 	const { slug } = await params
 	const combo = await getStoreComboBySlug(slug)
 	if (!combo) {
-		return { title: 'Combo no encontrado | Sobrao Vape Store' }
+		return { title: 'Combo no encontrado', robots: { index: false } }
 	}
-	const baseDesc = combo.description?.replace(/\s+/g, ' ').trim().slice(0, 160)
-	return {
-		title: `${combo.name} ${combo.brandName ? `· ${combo.brandName}` : ''} | Sobrao Vape Store`,
-		description:
-			baseDesc ||
-			`${combo.name} — combo disponible en Sobrao Vape Store. Elige el sabor de cada producto y compra con envíos a todo Lima y Perú.`,
-	}
+	return pageMetadata({
+		title: combo.name,
+		description: describe(combo.description, comboFallback(combo.name, combo.displayPrice)),
+		path: `/combo/${encodeURIComponent(combo.slug)}`,
+		image: combo.imageUrl,
+	})
+}
+
+function comboFallback(name: string, price: number) {
+	return `${name}${price ? ` a S/ ${price.toFixed(2)}` : ''} en Sobrao Vape Store. Elige el sabor de cada producto, con envíos a Lima y todo el Perú.`
 }
 
 export default async function ComboPage({ params }: ComboPageProps) {
@@ -43,7 +47,7 @@ export default async function ComboPage({ params }: ComboPageProps) {
 		'@context': 'https://schema.org',
 		'@type': 'Product',
 		name: combo.name,
-		description: combo.description ?? `${combo.name} disponible en Sobrao Vape Store.`,
+		description: describe(combo.description, comboFallback(combo.name, combo.displayPrice)),
 		image: combo.imageUrl ? [combo.imageUrl] : undefined,
 		sku: combo.sku,
 		brand: combo.brandName ? { '@type': 'Brand', name: combo.brandName } : undefined,

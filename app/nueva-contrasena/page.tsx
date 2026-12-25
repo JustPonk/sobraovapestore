@@ -2,7 +2,7 @@ import AuthShell from '@/app/components/auth/AuthShell'
 import NewPasswordForm from './NewPasswordForm'
 
 export const metadata = {
-	title: 'Nueva contraseña · Sobrao Vape Store',
+	title: 'Nueva contraseña',
 	robots: { index: false },
 }
 

@@ -4,7 +4,8 @@ import AuthShell from '@/app/components/auth/AuthShell'
 import RegisterForm from './RegisterForm'
 
 export const metadata = {
-	title: 'Crear cuenta · Sobrao Vape Store',
+	title: 'Crear cuenta',
+	robots: { index: false },
 	description: 'Crea tu cuenta en Sobrao Vape para guardar direcciones, seguir el estado de tus pedidos y agilizar el checkout.',
 }
 
