@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Check, CircleHelp, MapPin, PackageOpen, Store, Ticket, Truck, XCircle } from 'lucide-react'
+import { Check, CircleHelp, MapPin, PackageOpen, Star, Store, Ticket, Truck, XCircle } from 'lucide-react'
 
 import { formatDateTimeLima, formatPEN } from '@/utils/format'
 import ProgresoCompras from './ProgresoCompras'
@@ -15,6 +15,8 @@ export type OrderItemView = {
 	unitPrice: number
 	imageUrl: string | null
 	href: string | null
+	/** Ya calificó este producto. */
+	reviewed: boolean
 }
 
 export type OrderView = {
@@ -195,6 +197,15 @@ function OrderCard({ order, whatsapp }: { order: OrderView; whatsapp: string }) 
 									<p className="mt-0.5 text-xs text-slate-500">
 										{[item.flavour, item.brand].filter(Boolean).join(' · ') || '—'}
 									</p>
+									{order.status === 'delivered' && item.href ? (
+										<Link
+											href={`${item.href}#opiniones`}
+											className="mt-1 inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-[#1f2a9b] underline-offset-4 hover:underline"
+										>
+											<Star className="h-3.5 w-3.5" fill={item.reviewed ? 'currentColor' : 'none'} aria-hidden="true" />
+											{item.reviewed ? 'Ver mi reseña' : 'Calificar'}
+										</Link>
+									) : null}
 								</div>
 								<div className="shrink-0 text-right">
 									<p className="text-sm font-black text-slate-900">{formatPEN(item.unitPrice * item.quantity)}</p>

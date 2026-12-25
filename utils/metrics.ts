@@ -1,3 +1,6 @@
+/** Marca los navegadores del equipo, cuyas visitas no se cuentan. */
+export const NO_COUNT_COOKIE = 'sv_no_contar'
+
 export type MetricEvent = { event: 'visit' | 'product' | 'cart' | 'checkout'; key: string }
 
 const SOURCES: Array<[RegExp, string]> = [

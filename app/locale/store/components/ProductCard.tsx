@@ -1,25 +1,10 @@
 'use client'
 
-import Image from 'next/image'
-import Link from 'next/link'
-import { Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { upsertCartItem } from '../cartStorage'
 import type { StoreProduct, StoreVariantSummary } from '../data'
-import PromotionBadge from './PromotionBadge'
-import StoreCardActions from './StoreCardActions'
-
-function formatPen(value: number) {
-	return new Intl.NumberFormat('es-PE', {
-		style: 'currency',
-		currency: 'PEN',
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	})
-		.format(value)
-		.replace('PEN', 'S/.')
-}
+import StoreCard from './StoreCard'
 
 function getVariantFallbackImage(v: StoreVariantSummary | null | undefined, fallback: string) {
 	const first = v?.images?.[0]
@@ -36,21 +21,24 @@ export default function ProductCard({ product }: ProductCardProps) {
 	const router = useRouter()
 	const [isAdded, setIsAdded] = useState(false)
 	const [activeIdx, setActiveIdx] = useState(0)
+	const [isHovered, setIsHovered] = useState(false)
 	const rotateTimerRef = useRef<number | null>(null)
 
-	const variants = product.variants?.length ? product.variants : product.variant ? [product.variant] : []
+	const allVariants = product.variants?.length ? product.variants : product.variant ? [product.variant] : []
+	const inStock = allVariants.filter((v) => v.stockAvailable > 0)
+	// Solo rota por sabores que se pueden comprar; si no queda ninguno, muestra todos.
+	const variants = inStock.length ? inStock : allVariants
 	const safeActiveIdx = Math.max(0, Math.min(activeIdx, Math.max(0, variants.length - 1)))
 	const activeVariant: StoreVariantSummary | null = variants[safeActiveIdx] ?? product.variant
 
-	const hasAnyStock = variants.some((v) => v.stockAvailable > 0)
-	const activeVariantStock = activeVariant?.stockAvailable ?? 0
-	const isOutOfStock = !hasAnyStock || activeVariantStock <= 0
+	const isOutOfStock = !inStock.length
 
 	const { src: imageSrc, alt: imageAlt } = getVariantFallbackImage(activeVariant, product.imageSrc)
 	const displayPrice = activeVariant?.displayPrice ?? product.variant?.displayPrice ?? 0
 	const previousPrice = product.compareAtPrice && product.compareAtPrice > displayPrice ? product.compareAtPrice : null
 
 	function startRotation() {
+		setIsHovered(true)
 		if (variants.length <= 1) return
 		if (rotateTimerRef.current != null) return
 		rotateTimerRef.current = window.setInterval(() => {
@@ -64,6 +52,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 			rotateTimerRef.current = null
 		}
 		setActiveIdx(0)
+		setIsHovered(false)
 	}
 
 	useEffect(() => {
@@ -97,125 +86,28 @@ export default function ProductCard({ product }: ProductCardProps) {
 		router.push(`/carrito?buyNow=${variantToAdd.id}`)
 	}
 
-	const isPromoCard = product.isPromoted
+	if (!allVariants.length) return null
 
-	if (!product.variant && !variants.length) {
-		return null
-	}
+	// Al pasar el mouse la foto cambia de sabor: el texto dice cuál se está viendo.
+	const note = variants.length > 1 && !isHovered ? `${variants.length} sabores` : (activeVariant?.name ?? null)
 
 	return (
-		<div className="relative h-full w-full">
-			{isPromoCard ? <PromotionBadge label={product.promotionLabel} /> : null}
-
-			<article
-				onMouseEnter={startRotation}
-				onMouseLeave={stopRotation}
-				className="group relative flex h-full w-full flex-col overflow-hidden rounded-[1.8rem] bg-gradient-to-br from-[#ece7ff]/90 to-[#d8d3ff]/90 shadow-[0_18px_34px_rgba(31,42,155,0.12)] transition"
-			>
-				{isOutOfStock ? (
-					<span className="absolute left-4 top-4 z-20 inline-flex rounded-full bg-white px-3 py-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-[#1f2a9b] shadow-[0_10px_20px_rgba(31,42,155,0.08)]">
-						Sin stock
-					</span>
-				) : null}
-
-				<Link
-					href={`/producto/${encodeURIComponent(product.slug)}`}
-					className="relative flex flex-1 items-center justify-center bg-white/55 border-b border-white/40 px-4 pb-3 pt-6 backdrop-blur-[2px] transition focus:outline-none focus:ring-4 focus:ring-[#1f2a9b]/15 sm:min-h-[250px] sm:pb-6 sm:pt-8"
-					aria-label={`Ver detalles de ${product.name}`}
-				>
-					<Image
-						src={imageSrc}
-						alt={imageAlt || product.name}
-						width={240}
-						height={240}
-						className="h-auto max-h-[240px] w-auto object-contain transition duration-300 ease-out group-hover:scale-[1.04]"
-						sizes="(max-width: 768px) 240px, 280px"
-					/>
-					{variants.length > 1 ? (
-						<div className="absolute bottom-3 left-1/2 hidden -translate-x-1/2 items-center gap-1.5 sm:flex">
-							{variants.map((v, i) => (
-								<span
-									key={v.id ?? i}
-									className={`h-1.5 rounded-full transition-all ${
-										i === safeActiveIdx ? 'w-5 bg-[#1f2a9b]' : 'w-1.5 bg-[#1f2a9b]/25'
-									}`}
-								/>
-							))}
-						</div>
-					) : null}
-				</Link>
-
-				<div className="p-0 sm:p-5">
-					<div className="sm:hidden">
-						<div className="border-t border-white/50 bg-[#f3efff]/75 transition">
-							<Link
-								href={`/producto/${encodeURIComponent(product.slug)}`}
-								className="block px-3 pt-3 transition hover:bg-[#efeaff]"
-							>
-							<h3 className="min-w-0 break-words text-base font-black uppercase leading-tight text-[#121212] [font-family:var(--font-thunder)]">
-								{[product.brandName, product.name].filter(Boolean).join(' ')}
-							</h3>
-							</Link>
-							<div className="mt-3 flex items-end justify-between gap-3 px-3 pb-3">
-								<div className="min-w-0 text-left tabular-nums">
-									{previousPrice ? (
-										<span className="block text-xs font-semibold text-slate-400 line-through">
-											{formatPen(previousPrice)}
-										</span>
-									) : null}
-									<span className="block text-lg font-black leading-none text-[#1f2a9b]">
-										{formatPen(displayPrice)}
-									</span>
-								</div>
-								<button
-									type="button"
-									onClick={(event) => {
-										event.preventDefault()
-										handleAddToCart()
-									}}
-									disabled={isOutOfStock}
-									aria-label={`Añadir ${product.name} al carrito`}
-									className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${
-										isOutOfStock
-											? 'cursor-not-allowed bg-slate-400 text-white/80'
-											: 'bg-[#1f2a9b] text-white hover:scale-105 hover:shadow-[0_10px_18px_rgba(31,42,155,0.28)]'
-									}`}
-								>
-									<Plus className="h-5 w-5" strokeWidth={3} />
-								</button>
-							</div>
-						</div>
-					</div>
-
-					<div className="hidden flex-col gap-4 sm:flex">
-						<Link
-							href={`/producto/${encodeURIComponent(product.slug)}`}
-							className="block rounded-[1.3rem] border border-white/50 bg-[#f3efff]/75 px-4 py-3 transition hover:bg-[#efeaff]"
-						>
-							{/* Nombre completo en hasta dos líneas; el alto fijo alinea las tarjetas de una fila */}
-							<h3 className="line-clamp-2 min-h-[2.5em] text-xl font-black uppercase leading-[1.25] text-[#121212] lg:text-2xl">
-								{[product.brandName, product.name].filter(Boolean).join(' ')}
-							</h3>
-							<div className="mt-2 flex items-baseline gap-2 tabular-nums">
-								<span className="text-xl font-black text-[#1f2a9b] lg:text-2xl">{formatPen(displayPrice)}</span>
-								{previousPrice ? (
-									<span className="text-sm font-semibold text-slate-400 line-through">
-										{formatPen(previousPrice)}
-									</span>
-								) : null}
-							</div>
-						</Link>
-
-						<StoreCardActions
-							productName={product.name}
-							isOutOfStock={isOutOfStock}
-							isAdded={isAdded}
-							onBuyNow={handleBuyNow}
-							onAddToCart={handleAddToCart}
-						/>
-					</div>
-				</div>
-			</article>
-		</div>
+		<StoreCard
+			href={`/producto/${encodeURIComponent(product.slug)}`}
+			name={[product.brandName, product.name].filter(Boolean).join(' ')}
+			imageSrc={imageSrc}
+			imageAlt={imageAlt || product.name}
+			note={note}
+			price={displayPrice}
+			previousPrice={previousPrice}
+			discountLabel={product.isPromoted ? product.promotionLabel : null}
+			rating={{ average: product.rating, count: product.reviewCount }}
+			isOutOfStock={isOutOfStock}
+			isAdded={isAdded}
+			onBuyNow={handleBuyNow}
+			onAddToCart={handleAddToCart}
+			onHoverStart={startRotation}
+			onHoverEnd={stopRotation}
+		/>
 	)
 }

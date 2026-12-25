@@ -24,27 +24,6 @@ function formatPen(value: number) {
 		.replace('PEN', 'S/.')
 }
 
-function RatingStars({ rating }: { rating: number }) {
-	return (
-		<div className="flex items-center gap-0.5 text-[#1f2a9b]">
-			{Array.from({ length: 5 }).map((_, index) => {
-				const fillLevel = Math.max(0, Math.min(1, rating - index))
-				return (
-					<span key={index} className="relative inline-flex">
-						<Star className="h-5 w-5 text-[#c9c0ff]" fill="currentColor" />
-						<span
-							className="absolute inset-0 overflow-hidden"
-							style={{ width: `${fillLevel * 100}%` }}
-						>
-							<Star className="h-5 w-5 text-[#1f2a9b]" fill="currentColor" />
-						</span>
-					</span>
-				)
-			})}
-		</div>
-	)
-}
-
 function variantOptionLabel(v: StoreVariantSummary): string {
 	const name = v.name?.trim()
 	if (name) return name
@@ -200,7 +179,6 @@ export default function ComboDetail({ combo }: ComboDetailProps) {
 								{isOutOfStock ? 'Sin stock' : 'Hay stock'}
 							</span>
 						</div>
-						<RatingStars rating={5} />
 					</div>
 
 					{/* SABORES DE CADA PRODUCTO DEL COMBO */}

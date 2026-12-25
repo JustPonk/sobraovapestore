@@ -12,7 +12,7 @@ export function GET() {
 				version: '1.0.0',
 			},
 			description: 'Servidor MCP público y de solo lectura para buscar el catálogo de Sobrao Vape Store.',
-			iconUrl: `${siteUrl}/logosobrao.png`,
+			iconUrl: `${siteUrl}/LOGO_SOBRAO_BLUE.png`,
 			documentationUrl: `${siteUrl}/llms.txt`,
 			transport: { type: 'streamable-http', endpoint: `${siteUrl}/mcp` },
 			capabilities: { tools: { listChanged: false } },
