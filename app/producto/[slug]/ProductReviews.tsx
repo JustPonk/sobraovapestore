@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import ProfilePicture from '@/app/components/profile/ProfilePicture'
 import BuyerTitleBadge from '@/app/components/reviews/BuyerTitleBadge'
 import RatingStars from '@/app/components/reviews/RatingStars'
 import { createClient } from '@/utils/supabase/server'
@@ -69,9 +70,7 @@ export default async function ProductReviews({ productId, rating, count }: { pro
 					<ul className="divide-y divide-indigo-100 self-start rounded-[1.8rem] border border-indigo-100 bg-white px-5 sm:px-7">
 						{reviews.map((review) => (
 							<li key={review.id} className="flex gap-3.5 py-5 sm:gap-4 sm:py-6">
-								<span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#dcd5ff] text-lg font-black text-[#1f2a9b]">
-									{review.name.charAt(0)}
-								</span>
+								<ProfilePicture name={review.name} picture={review.picture} frame={review.frame} size={48} />
 								<div className="min-w-0 flex-1">
 									<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
 										<p className="break-words text-base font-bold text-slate-900">{review.name}</p>

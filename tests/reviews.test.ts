@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { parseReview, publicName, titleForSpent } from '../utils/reviews.ts'
-
-test('título: cambia justo al llegar a cada monto', () => {
-	const cases: Array<[number, string]> = [[0, 'cliente'], [174.99, 'cliente'], [175, 'fan'], [262.49, 'fan'], [262.5, 'pro'], [350, 'leyenda'], [9999, 'leyenda']]
-	for (const [spent, id] of cases) assert.equal(titleForSpent(spent).id, id, String(spent))
-})
+import { parseReview, publicName } from '../utils/reviews.ts'
 
 test('nombre público: solo la inicial del apellido y nunca un correo', () => {
 	assert.equal(publicName('Angel Sifuentes Rojas'), 'Angel S.')

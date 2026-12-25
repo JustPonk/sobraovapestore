@@ -1,14 +1,15 @@
 import 'server-only'
 
 import { createAdminClient } from '@/utils/supabase/admin'
-import { COUNTED_STATUSES, publicName, titleForSpent, type BuyerTitle } from '@/utils/reviews'
+import type { Look } from '@/utils/looks'
+import { getLooks } from '@/utils/looksData'
+import { publicName } from '@/utils/reviews'
 
 const MAX_REVIEWS = 50
 
-export interface ProductReviewView {
+export interface ProductReviewView extends Look {
 	id: string
 	name: string
-	title: BuyerTitle
 	rating: number
 	comment: string | null
 	createdAt: string
@@ -65,22 +66,21 @@ export async function getProductReviews(productId: string, viewerId: string | nu
 	}>
 	if (!rows.length) return []
 
-	// El monto se queda en el servidor: a la página solo llega el título.
-	const spent = new Map<string, number>()
-	const { data: orders } = await admin
-		.from('orders')
-		.select('user_id, total')
-		.in('user_id', rows.map((row) => row.user_id))
-		.in('status', COUNTED_STATUSES)
-	for (const order of orders ?? []) spent.set(order.user_id, (spent.get(order.user_id) ?? 0) + (Number(order.total) || 0))
+	// El monto se queda en el servidor: a la página solo llega lo que se muestra.
+	const looks = await getLooks(rows.map((row) => row.user_id))
 
-	return rows.map((row) => ({
-		id: row.id,
-		name: publicName(row.profile?.full_name),
-		title: titleForSpent(spent.get(row.user_id) ?? 0),
-		rating: row.rating,
-		comment: row.comment,
-		createdAt: row.created_at,
-		isMine: row.user_id === viewerId,
-	}))
+	return rows.map((row) => {
+		const { title, frame, picture } = looks.get(row.user_id)!
+		return {
+			id: row.id,
+			name: publicName(row.profile?.full_name),
+			title,
+			frame,
+			picture,
+			rating: row.rating,
+			comment: row.comment,
+			createdAt: row.created_at,
+			isMine: row.user_id === viewerId,
+		}
+	})
 }

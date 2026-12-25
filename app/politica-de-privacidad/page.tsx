@@ -138,6 +138,17 @@ export default function PrivacyPage() {
 									📌 Finalidad: verificación manual de la transacción antes del despacho.
 								</div>
 							</li>
+							<li className={LI}>
+								<div>
+									<span className="font-bold text-[#1f2a9b]">Perfil público (opcional):</span>{' '}
+									foto o avatar, marco y título que eliges en «Mi perfil».
+								</div>
+								<div className="text-sm text-slate-500 mt-1">
+									📌 Finalidad: mostrarlos junto a tu nombre y la inicial de tu apellido en las
+									reseñas que escribes. El título depende de tus compras; el monto nunca se
+									muestra. Puedes cambiar o borrar tu foto cuando quieras.
+								</div>
+							</li>
 						</ul>
 
 						<h3 className={H3}>3.2 Datos recolectados automáticamente con tu consentimiento</h3>

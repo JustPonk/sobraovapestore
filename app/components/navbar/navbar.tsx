@@ -23,6 +23,7 @@ const guestLinks = [
 
 const userLinks = [
 	{ label: 'Mis compras', href: '/mis-compras' },
+	{ label: 'Mi perfil', href: '/mi-perfil' },
 	{ label: 'Beneficios', href: '/beneficios', disabled: true },
 ]
 

@@ -3,20 +3,16 @@ export const COUNTED_STATUSES = ['paid', 'processing', 'shipped', 'delivered']
 
 export const MAX_COMMENT = 600
 
-export type BuyerTitleId = 'cliente' | 'fan' | 'pro' | 'leyenda'
-export type BuyerTitle = { id: BuyerTitleId; label: string; from: number }
+export type BuyerTitleId = 'cliente' | 'vip' | 'magnate' | 'leyenda'
+export type BuyerTitle = { id: BuyerTitleId; label: string; motto: string; from: number }
 
-/** Título junto al nombre según lo gastado. Mismos montos que las metas de «Mis compras». */
+/** Título junto al nombre según lo gastado. El cliente puede elegir uno anterior: ver utils/looks.ts. */
 export const BUYER_TITLES: BuyerTitle[] = [
-	{ id: 'cliente', label: 'Cliente Sobrao', from: 0 },
-	{ id: 'fan', label: 'Fan Sobrao', from: 175 },
-	{ id: 'pro', label: 'Pro Sobrao', from: 262.5 },
-	{ id: 'leyenda', label: 'Leyenda Sobrao', from: 350 },
+	{ id: 'cliente', label: 'Cliente Sobrao', motto: 'Bienvenido', from: 0 },
+	{ id: 'vip', label: 'VIP Sobrao', motto: 'Trato preferente', from: 150 },
+	{ id: 'magnate', label: 'Magnate Sobrao', motto: 'Puro lujo', from: 300 },
+	{ id: 'leyenda', label: 'Leyenda Sobrao', motto: 'Lo más alto', from: 500 },
 ]
-
-export function titleForSpent(spent: number): BuyerTitle {
-	return BUYER_TITLES.findLast((title) => spent >= title.from) ?? BUYER_TITLES[0]
-}
 
 /** Nombre público: «Angel Sifuentes» → «Angel S.». Nunca muestra un correo. */
 export function publicName(fullName: string | null | undefined): string {
