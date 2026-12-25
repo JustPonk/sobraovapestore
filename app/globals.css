@@ -260,3 +260,11 @@ html[data-hero-visible] .floating-action {
   pointer-events: none;
   transform: translateY(16px);
 }
+
+/* Con la barra de compra de un producto a la vista (celular), los botones
+   flotantes suben para no taparla. */
+@media (max-width: 1023px) {
+  html[data-buy-bar] .floating-action {
+    transform: translateY(calc(-4.75rem - env(safe-area-inset-bottom)));
+  }
+}
