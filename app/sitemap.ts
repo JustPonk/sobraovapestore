@@ -3,6 +3,9 @@ import { getStoreCombos, getStoreProducts } from '@/app/locale/store/data'
 import { getPublishedTips } from '@/app/locale/tips/data'
 import { isPlaceholder } from '@/utils/seo'
 
+// Sin esto queda fijo desde la publicación y no lista productos ni artículos nuevos.
+export const revalidate = 3600
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com').replace(/\/$/, '')
 	const now = new Date()

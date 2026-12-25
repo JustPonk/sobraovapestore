@@ -242,6 +242,7 @@ export default function Navbar() {
 			}`}
 		>
 			<div
+				data-promo-bar
 				className={`overflow-hidden bg-[#FF4F79] transition-[max-height,opacity,transform] duration-700 ease-out ${
 					isPromoVisible
 						? 'max-h-11 translate-y-0 opacity-100'
