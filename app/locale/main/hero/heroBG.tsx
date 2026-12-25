@@ -50,7 +50,7 @@ export default function HeroBG({ design }: { design: { desktopCount: number; mob
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
 					transition={fade}
-					className="pointer-events-none absolute left-1/2 top-[37%] z-10 h-[310px] w-[222px] -translate-x-1/2 -translate-y-1/2 select-none lg:hidden"
+					className="pointer-events-none absolute left-1/2 top-[34%] z-10 h-[230px] w-[165px] -translate-x-1/2 -translate-y-1/2 select-none lg:hidden"
 					aria-hidden="true"
 				>
 					<div className="hero-item-float relative h-full w-full">

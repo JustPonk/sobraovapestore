@@ -217,7 +217,7 @@ export default function PromotionsCarousel({ items, prevArrowSrc, nextArrowSrc }
 	return (
 		<section ref={sectionRef} className="mx-auto w-full max-w-none px-0 py-14 sm:max-w-[80rem] sm:px-5 md:px-6 lg:px-8 xl:px-10">
 			<div className="flex flex-col items-center gap-1 pb-6 text-center sm:pb-8 lg:pb-14">
-				<p className="text-lg font-bold text-slate-500">Lo más vendido en</p>
+				<p className="text-lg font-bold text-slate-500">Las mejores ofertas</p>
 				<div className="flex items-center gap-3">
 					<h2 className="text-5xl font-black uppercase tracking-[0.02em] text-[#1f2a9b] [font-family:var(--font-thunder),sans-serif] sm:text-6xl lg:text-7xl">
 						✦  Promociones  ✦
