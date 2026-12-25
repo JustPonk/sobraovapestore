@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState, useTransition } from 'react'
 
 import { formatPEN } from '@/utils/format'
+import { SHIPPING_LIMA, SHIPPING_PROVINCE } from '@/utils/shipping'
 import { clearStoredCart } from '@/app/locale/store/cartStorage'
 import PurchaseSteps from '@/app/components/purchaseSteps/purchaseSteps'
 import { createClient as createBrowserClient } from '@/utils/supabase/client'
@@ -70,6 +71,7 @@ declare global {
 
 const CheckoutCartSummary: React.FC<{ cart: CartPayload }> = ({ cart }) => {
 	const totals = cart.totals
+	const isFreeShipping = Boolean(totals.free_shipping || (totals.coupon_free_shipping && !totals.coupon_error))
 	// Agrupar líneas por combo para mostrarlas como una sola unidad.
 	const groups = (() => {
 		const result: Array<{ id: string; type: 'combo' | 'product'; comboName?: string; lines: typeof cart.lines }> = []
@@ -166,7 +168,9 @@ const CheckoutCartSummary: React.FC<{ cart: CartPayload }> = ({ cart }) => {
 				) : null}
 				<div className="flex items-center justify-between gap-4">
 					<span className="font-bold text-slate-600">Envío</span>
-					<span className="font-bold text-slate-900">{formatPEN(totals.shipping_total)}</span>
+					<span className={`text-right font-bold ${isFreeShipping ? 'text-emerald-700' : 'text-slate-900'}`}>
+						{isFreeShipping ? 'Gratis' : totals.shipping_total > 0 ? formatPEN(totals.shipping_total) : `Desde S/ ${SHIPPING_LIMA}, se paga aparte`}
+					</span>
 				</div>
 				<div className="my-3 h-px w-full bg-gradient-to-r from-transparent via-indigo-200 to-transparent" />
 				<div className="flex items-end justify-between gap-4">
@@ -316,6 +320,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 				payment_id: string
 				contact_email: string
 				contact_recipient_name: string | null
+				free_shipping: boolean
 		  }>
 		| null
 	>(null)
@@ -333,6 +338,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 			payment_id: string
 			contact_email: string
 			contact_recipient_name: string | null
+			free_shipping: boolean
 		}>
 	> {
 		setPlacePending(true)
@@ -346,6 +352,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 				payment_id: string
 				contact_email: string
 				contact_recipient_name: string | null
+				free_shipping: boolean
 			}>
 			setPlaceState(res)
 			if (!res.ok) setPlaceGlobalError(res.message || 'No se pudo generar el pedido.')
@@ -367,7 +374,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 		return newAddress.department
 	}, [addressMode, addresses, newAddress.department, selectedAddressId])
 	const isLimaDepartment = deliveryDepartment.trim().toLocaleLowerCase('es-PE') === 'lima'
-	const shalomShippingPrice = isLimaDepartment ? 10 : 15
+	const shalomShippingPrice = isLimaDepartment ? SHIPPING_LIMA : SHIPPING_PROVINCE
 
 	const [successRefreshed, setSuccessRefreshed] = useState(false)
 
@@ -1098,9 +1105,13 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 					<div className="flex flex-col gap-5">
 						<div className="order-1 rounded-[1.6rem] bg-[#d9202a] px-5 py-5 text-left text-white shadow-[0_20px_42px_rgba(217,32,42,0.28)] sm:px-6">
 							<p className="text-xs font-black uppercase tracking-[0.26em] text-white/80">Envíos con Shalom</p>
-							<p className="mt-2 text-xl font-black sm:text-2xl">Costo de envío: S/ {shalomShippingPrice.toFixed(2)}</p>
+							<p className="mt-2 text-xl font-black sm:text-2xl">
+								{placed.free_shipping ? '¡Tu envío es gratis!' : `Costo de envío: S/ ${shalomShippingPrice.toFixed(2)}`}
+							</p>
 							<p className="mt-1 text-sm font-semibold leading-6 text-white/90">
-								{isLimaDepartment
+								{placed.free_shipping
+									? 'No tienes que pagar nada más por la entrega.'
+									: isLimaDepartment
 									? 'Tu entrega está dentro del departamento de Lima.'
 									: 'Tu entrega está fuera del departamento de Lima.'}
 							</p>
@@ -1109,7 +1120,7 @@ export default function CheckoutFlow({ initialCart, initialAddresses, initialYap
 							<>
 							<a
 								href={`https://wa.me/${initialWhatsapp}?text=${encodeURIComponent(
-									`Hola Sobrao Vape, generé el pedido ${placed.order_number} por ${formatPEN(placed.total)} y quiero seguimiento, recibir mi boleta y cotizar el envío.`
+									`Hola Sobrao Vape, generé el pedido ${placed.order_number} por ${formatPEN(placed.total)} y quiero seguimiento, recibir mi boleta y ${placed.free_shipping ? 'coordinar mi envío gratis' : 'cotizar el envío'}.`
 								)}`}
 								target="_blank"
 								rel="noreferrer"

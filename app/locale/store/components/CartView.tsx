@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 
 import { formatPEN } from '@/utils/format'
+import { freeShipping } from '@/utils/shipping'
 import PurchaseSteps from '@/app/components/purchaseSteps/purchaseSteps'
 import {
 	applyCouponToCart,
@@ -163,7 +164,8 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 	const productDiscount = Math.max(0, (totals?.discount_total ?? 0) - couponDiscount)
 	const storedCount = typeof window !== 'undefined' ? getStoredCart().length : 0
 	// El subtotal incluye el precio anterior; para el envío gratis solo cuenta lo que realmente se paga.
-	const paidNet = (totals?.subtotal ?? 0) - (totals?.discount_total ?? 0) / 1.18
+	const shipping = freeShipping((totals?.subtotal ?? 0) + (totals?.igv_total ?? 0) - productDiscount)
+	const hasFreeShipping = shipping.free || Boolean(totals?.coupon_free_shipping)
 
 	const onQty = (lineId: string, variantId: string, nextQty: number, comboId?: string | null) => {
 		setPendingMap((m) => ({ ...m, [lineId]: 'update' }))
@@ -722,21 +724,22 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 					<aside className="lg:col-span-5 lg:sticky lg:top-32 space-y-4">
 						<section className="rounded-[1.2rem] border border-slate-200 bg-white p-5 sm:p-6">
 							<p className="text-sm font-semibold leading-7 text-center text-slate-600 sm:text-[0.96rem]">
-								Agrega{' '}
-								<span className="font-black text-[#1f2a9b]">S/. 285.00 más</span> y te enviaremos
-								el pedido gratis.
+								{hasFreeShipping ? (
+									<span className="font-black text-emerald-700">
+										{shipping.free ? '¡Tu pedido tiene envío gratis!' : 'Tu cupón incluye el envío gratis.'}
+									</span>
+								) : (
+									<>
+										Agrega <span className="font-black text-[#1f2a9b]">{formatPEN(shipping.missing)} más</span> y el
+										envío es gratis.
+									</>
+								)}
 							</p>
 							<div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100">
 								<div
 									className="h-full rounded-full bg-emerald-500"
 									style={{
-										width: `${Math.max(
-											5,
-											Math.min(
-												100,
-												((paidNet * 100) / 285)
-											)
-										)}%`,
+										width: `${hasFreeShipping ? 100 : Math.max(5, shipping.percent)}%`,
 									}}
 								/>
 							</div>

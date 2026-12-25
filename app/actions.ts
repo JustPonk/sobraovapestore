@@ -6,6 +6,7 @@ import { getComboComponentPrices } from '@/app/locale/store/data'
 import { logAudit } from '@/utils/audit/log'
 import { sendOrderEmails } from '@/utils/email/orderEmails'
 import { sendOrderPush } from '@/utils/push/orderPush'
+import { freeShipping, FREE_SHIPPING_NOTE } from '@/utils/shipping'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import {
@@ -39,6 +40,8 @@ export interface CartTotals {
 	/** Parte de discount_total que corresponde al cupón (ya incluida en discount_total). */
 	coupon_discount?: number
 	coupon_free_shipping?: boolean
+	/** El pedido llega al monto de envío gratis (ver utils/shipping.ts). */
+	free_shipping?: boolean
 	/** Motivo por el que el cupón guardado en el carrito no se aplica ahora mismo. */
 	coupon_error?: string | null
 }
@@ -219,7 +222,8 @@ function calcTotals(
 		// El descuento es la diferencia entre el precio anterior y el actual de cada ítem.
 		discountTotal += lineBefore - unitGross * qty
 	}
-	const shippingTotal = Math.max(0, Number(overrideShipping) || 0)
+	const { free } = freeShipping(subtotal + igvTotal - discountTotal)
+	const shippingTotal = free ? 0 : Math.max(0, Number(overrideShipping) || 0)
 	return {
 		subtotal: Math.round(subtotal * 100) / 100,
 		discount_total: Math.round(discountTotal * 100) / 100,
@@ -227,6 +231,7 @@ function calcTotals(
 		shipping_total: shippingTotal,
 		total: Math.round((subtotal + igvTotal + shippingTotal - discountTotal) * 100) / 100,
 		currency: 'PEN',
+		free_shipping: free,
 	}
 }
 
@@ -619,6 +624,8 @@ async function loadCartLines(
 			}))
 		),
 	})
+	// El pedido ya tiene envío gratis por monto: el cupón de envío se guarda para otro.
+	if (coupon.ok && coupon.free_shipping && totals.free_shipping) return base
 	if (coupon.ok) return { ...base, totals: withCouponTotals(totals, coupon) }
 	return {
 		...base,
@@ -1091,6 +1098,9 @@ export async function applyCouponToCart(rawCode: string): Promise<ActionState<Ca
 	if (!result.ok || !result.coupon_id) {
 		return { ok: false, message: couponReasonMessage(result) }
 	}
+	if (result.free_shipping && cart.totals.free_shipping) {
+		return { ok: false, message: 'Tu pedido ya tiene envío gratis. Guarda este cupón para otra compra.' }
+	}
 
 	await admin
 		.from('carts')
@@ -1262,6 +1272,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		payment_id: string
 		contact_email: string
 		contact_recipient_name: string | null
+		free_shipping: boolean
 	}>
 > {
 	const scope = await getCurrentScope()
@@ -1448,8 +1459,9 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 				message: `${couponReasonMessage(preview)} Quita el cupón${preview.code ? ` ${preview.code}` : ''} del carrito para continuar.`,
 			}
 		}
-		appliedCoupon = preview
-		const couponDiscount = Math.max(0, Number(preview.discount) || 0)
+		// Con envío gratis por monto, el cupón de envío no se gasta.
+		appliedCoupon = preview.free_shipping && totals.free_shipping ? null : preview
+		const couponDiscount = Math.max(0, Number(appliedCoupon?.discount) || 0)
 		totals = {
 			...totals,
 			discount_total: Math.round((totals.discount_total + couponDiscount) * 100) / 100,
@@ -1713,8 +1725,10 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			currency: 'PEN',
 			notes:
 				[
+					totals.free_shipping ? FREE_SHIPPING_NOTE : null,
 					appliedCoupon?.free_shipping ? `[Cupón ${appliedCoupon.code}: envío gratis]` : null,
-					input.notes?.trim() || null,
+					// Sin corchetes al inicio: el cliente no puede imitar una nota del sistema.
+					input.notes?.replace(/^[\s[]+/, '').trim() || null,
 				]
 					.filter(Boolean)
 					.join(' ') || null,
@@ -1958,6 +1972,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			payment_id: createdPaymentId as string,
 			contact_email: contactEmail,
 			contact_recipient_name: contactSnapshot?.recipient_name ?? null,
+			free_shipping: Boolean(totals.free_shipping || appliedCoupon?.free_shipping),
 		},
 	}
 }

@@ -9,6 +9,7 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { COUNTED_STATUSES } from '@/utils/reviews'
 import type { EarnedReward, RewardTier } from '@/utils/rewards'
+import { hasFreeShippingNote } from '@/utils/shipping'
 import OrdersView, { type OrdersFilter, type OrderView } from './OrdersView'
 
 export const dynamic = 'force-dynamic'
@@ -32,6 +33,7 @@ type OrderRow = {
 	shipping_total: number | string
 	total: number | string
 	created_at: string
+	notes: string | null
 	coupon_code: string | null
 	contact_address_line: string | null
 	contact_district: string | null
@@ -76,7 +78,7 @@ export default async function MisComprasPage({
 	const ordersResult = await admin
 		.from('orders')
 		.select(
-			'id, order_number, status, subtotal, discount_total, shipping_total, total, created_at, coupon_code, contact_address_line, contact_district'
+			'id, order_number, status, subtotal, discount_total, shipping_total, total, created_at, notes, coupon_code, contact_address_line, contact_district'
 		)
 		.eq('user_id', user.id)
 		.order('created_at', { ascending: false })
@@ -132,6 +134,7 @@ export default async function MisComprasPage({
 		subtotal: Number(order.subtotal) || 0,
 		discount: Number(order.discount_total) || 0,
 		shipping: Number(order.shipping_total) || 0,
+		freeShipping: hasFreeShippingNote(order.notes),
 		total: Number(order.total) || 0,
 		couponCode: order.coupon_code,
 		// Sin dirección guardada = el cliente eligió recojo en tienda.

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { pageMetadata } from '@/utils/seo'
+import { FREE_SHIPPING_FROM } from '@/utils/shipping'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
@@ -147,6 +148,10 @@ export default function TermsPage() {
 						<ul className={UL}>
 							<li className={LI}>
 								Realizamos envíos a nivel nacional (Perú) a través de courier autorizado.
+							</li>
+							<li className={LI}>
+								<strong>Envío gratis</strong> en todo pedido desde S/ {FREE_SHIPPING_FROM} en productos,
+								con las ofertas de la tienda ya aplicadas y antes de usar un cupón.
 							</li>
 							<li className={LI}>
 								Los <strong>tiempos de entrega estimados</strong> son orientativos y se
