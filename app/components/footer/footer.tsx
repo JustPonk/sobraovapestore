@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { Instagram, Facebook, Linkedin, MapPin, Phone, Mail } from 'lucide-react'
+import { BookOpenText, Instagram, Facebook, Linkedin, MapPin, Phone, Mail } from 'lucide-react'
 
 const TikTokIcon = ({ className }: { className?: string }) => (
 	<svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -119,11 +119,11 @@ export default function Footer() {
 								</li>
 								<li className="flex items-center gap-2">
 									<Mail className="h-4 w-4 shrink-0 text-[#b6a9ff]" />
-									<span className="break-all">sobraovapestore@gmail.com</span>
+									<a href="mailto:admin@sobraostore.com" className="min-w-0 transition hover:text-white [overflow-wrap:anywhere]">admin@<wbr />sobraostore.com</a>
 								</li>
 								<li className="flex items-center gap-2">
-									<br />
-									<span className="break-all"></span>
+									<Mail className="h-4 w-4 shrink-0 text-[#b6a9ff]" />
+									<a href="mailto:sobraovapestore@gmail.com" className="min-w-0 transition hover:text-white [overflow-wrap:anywhere]">sobraovapestore@<wbr />gmail.com</a>
 								</li>
 							</ul>
 						</div>
@@ -181,6 +181,13 @@ export default function Footer() {
 
 				{/* Bottom bar */}
 				<div className="space-y-1 py-8 text-center">
+					<Link
+						href="/libro-de-reclamaciones"
+						className="mb-6 inline-flex min-h-14 items-center gap-3 rounded-xl border border-white/40 px-5 text-base font-bold text-white! transition hover:border-white hover:bg-white/10"
+					>
+						<BookOpenText className="h-7 w-7 shrink-0 text-[#b6a9ff]" aria-hidden="true" />
+						Libro de Reclamaciones
+					</Link>
 					<p className="text-sm font-black uppercase tracking-[0.1em] text-[#b6a9ff] lg:text-base">
 						Venta exclusiva para +18 años
 					</p>

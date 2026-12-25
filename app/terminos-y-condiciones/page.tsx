@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+
 import { pageMetadata } from '@/utils/seo'
 import { FREE_SHIPPING_FROM } from '@/utils/shipping'
 
@@ -232,8 +234,10 @@ export default function TermsPage() {
 						<p className={P}>
 							Canales oficiales de atención: WhatsApp oficial visible en la web, correo de
 							contacto registrado, redes sociales oficiales y mensaje interno tras haber
-							iniciado sesión en la plataforma. Libro de Reclamaciones virtual disponible a
-							solicitud del cliente según normativa vigente.
+							iniciado sesión en la plataforma. También puedes registrar un reclamo o una queja en
+							nuestro{' '}
+							<Link href="/libro-de-reclamaciones" className="font-bold text-[#1f2a9b]! underline!">Libro de Reclamaciones virtual</Link>.
+							Respondemos en un plazo máximo de 15 días hábiles.
 						</p>
 
 						<h2 className={H2}>10. Modificación de los términos</h2>
