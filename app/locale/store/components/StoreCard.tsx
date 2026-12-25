@@ -118,7 +118,7 @@ export default function StoreCard({
 							type="button"
 							onClick={onBuyNow}
 							disabled={isOutOfStock}
-							className="hidden h-12 min-w-0 whitespace-nowrap rounded-[0.625rem] bg-[#dedcff] px-1 text-xl uppercase leading-none text-[#2b1f97] transition [font-family:var(--font-thunder)]! lg:text-2xl hover:bg-white hover:shadow-[0_0_22px_rgba(222,220,255,0.6)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#ff4f79] disabled:cursor-not-allowed disabled:bg-[#4a3cc4] disabled:text-[#d3ceff] disabled:shadow-none sm:block"
+							className="hidden h-12 min-w-0 whitespace-nowrap rounded-[0.625rem] bg-[#dedcff] px-1 text-xl! uppercase leading-none! text-[#2b1f97] transition [font-family:var(--font-thunder)]! xl:text-2xl! hover:bg-white hover:shadow-[0_0_22px_rgba(222,220,255,0.6)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#ff4f79] disabled:cursor-not-allowed disabled:bg-[#4a3cc4] disabled:text-[#d3ceff] disabled:shadow-none sm:block"
 						>
 							{isOutOfStock ? 'Sin stock' : 'Comprar ahora'}
 						</button>

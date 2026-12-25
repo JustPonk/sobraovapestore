@@ -1,3 +1,5 @@
+import { hasPublishedTips } from '@/app/locale/tips/data'
+
 import { getStoreProducts, getStoreCombos } from './data'
 import ProductGrid from './components/ProductGrid'
 import { resolveActiveFilter } from './filters'
@@ -10,7 +12,7 @@ interface StoreProps {
 
 export default async function Store({ activeFilterParam, searchQueryParam }: StoreProps) {
 	try {
-		const [products, combos] = await Promise.all([getStoreProducts(), getStoreCombos()])
+		const [products, combos, showTips] = await Promise.all([getStoreProducts(), getStoreCombos(), hasPublishedTips()])
 		const activeFilter = resolveActiveFilter(activeFilterParam ?? null)
 
 		return (
@@ -18,6 +20,7 @@ export default async function Store({ activeFilterParam, searchQueryParam }: Sto
 				products={products}
 				combos={combos}
 				activeFilter={activeFilter}
+				showTips={showTips}
 				searchQuery={searchQueryParam ?? null}
 			/>
 		)

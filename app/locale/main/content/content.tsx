@@ -1,13 +1,16 @@
-import ClientSection from './clientSection'
+import CategorySection from './CategorySection'
+import HowToBuy from './HowToBuy'
+import ReviewsSection from './ReviewsSection'
+import StockSection from './StockSection'
 import SobraoMessage from './sobraoMessage'
 import PromotionsCarrusel, { type PromoCarouselItem } from './PromotionsCarrusel'
-import { getStoreCombos, getStoreProducts } from '@/app/locale/store/data'
+import { getStoreCombos, getStoreProducts, type StoreCombo, type StoreProduct } from '@/app/locale/store/data'
 
 function roundCurrency(value: number) {
         return Math.round(value * 100) / 100
 }
 
-function resolveOriginalPrice(item: Awaited<ReturnType<typeof getStoreProducts>>[number]) {
+function resolveOriginalPrice(item: StoreProduct) {
         const currentPrice = item.variant?.displayPrice ?? 0
         const compareAtPrice = item.compareAtPrice
 
@@ -28,8 +31,7 @@ function resolveOriginalPrice(item: Awaited<ReturnType<typeof getStoreProducts>>
 }
 
 /** Combos activos con stock y ahorro real frente a comprar sus productos por separado. */
-async function getComboCarouselItems(): Promise<Array<{ item: PromoCarouselItem; discount: number }>> {
-	const combos = await getStoreCombos()
+function getComboCarouselItems(combos: StoreCombo[]): Array<{ item: PromoCarouselItem; discount: number }> {
 	return combos
 		.filter((combo) => combo.hasStock && combo.displayPrice > 0 && combo.componentTotal > combo.displayPrice)
 		.map((combo) => {
@@ -50,21 +52,15 @@ async function getComboCarouselItems(): Promise<Array<{ item: PromoCarouselItem;
 		})
 }
 
-async function getPromotionCarouselItems(): Promise<PromoCarouselItem[]> {
-	const [productItems, comboItems] = await Promise.all([
-		getProductCarouselItems(),
-		getComboCarouselItems().catch(() => []),
-	])
-	// Productos y combos juntos, de mayor a menor ahorro.
-	return [...productItems, ...comboItems]
+/** Productos y combos juntos, de mayor a menor ahorro. */
+function getPromotionCarouselItems(products: StoreProduct[], combos: StoreCombo[]): PromoCarouselItem[] {
+	return [...getProductCarouselItems(products), ...getComboCarouselItems(combos)]
 		.sort((left, right) => right.discount - left.discount)
 		.slice(0, 10)
 		.map(({ item }) => item)
 }
 
-async function getProductCarouselItems(): Promise<Array<{ item: PromoCarouselItem; discount: number }>> {
-        const products = await getStoreProducts()
-
+function getProductCarouselItems(products: StoreProduct[]): Array<{ item: PromoCarouselItem; discount: number }> {
         return products
                 .filter((item) => item.isPromoted && item.hasStock)
                 .map((item) => {
@@ -99,7 +95,8 @@ async function getProductCarouselItems(): Promise<Array<{ item: PromoCarouselIte
 }
 
 export default async function Content() {
-        const promotionItems = await getPromotionCarouselItems().catch(() => [])
+	const [products, combos] = await Promise.all([getStoreProducts().catch(() => []), getStoreCombos().catch(() => [])])
+	const promotionItems = getPromotionCarouselItems(products, combos)
 		const promotionStructuredData = {
 			'@context': 'https://schema.org',
 			'@type': 'ItemList',
@@ -130,8 +127,11 @@ export default async function Content() {
 					dangerouslySetInnerHTML={{ __html: JSON.stringify(promotionStructuredData).replace(/</g, '\\u003c') }}
 				/>
 			) : null}
-                        {promotionItems.length ? <PromotionsCarrusel items={promotionItems} /> : null}
-			<ClientSection />
+			<CategorySection products={products} combos={combos} />
+			{promotionItems.length ? <PromotionsCarrusel items={promotionItems} /> : null}
+			<StockSection products={products} />
+			<HowToBuy />
+			<ReviewsSection />
 			<SobraoMessage />
 		</div>
 	)

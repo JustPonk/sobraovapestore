@@ -13,7 +13,7 @@ import type { User as SupabaseUser } from '@supabase/supabase-js'
 
 const simpleLinks = [
 	{ label: 'Tienda', href: '/tienda' },
-	{ label: 'Nosotros', href: '#about' },
+	{ label: 'Nosotros', href: '/nosotros' },
 ]
 
 const guestLinks = [

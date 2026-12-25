@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { upsertCartItem } from '../cartStorage'
 import type { StoreProduct, StoreVariantSummary } from '../data'
+import { isMerch } from '../filters'
 import StoreCard from './StoreCard'
 
 function getVariantFallbackImage(v: StoreVariantSummary | null | undefined, fallback: string) {
@@ -89,7 +90,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 	if (!allVariants.length) return null
 
 	// Al pasar el mouse la foto cambia de sabor: el texto dice cuál se está viendo.
-	const note = variants.length > 1 && !isHovered ? `${variants.length} sabores` : (activeVariant?.name ?? null)
+	const note = variants.length > 1 && !isHovered ? `${variants.length} ${isMerch(product) ? 'tallas' : 'sabores'}` : (activeVariant?.name ?? null)
 
 	return (
 		<StoreCard

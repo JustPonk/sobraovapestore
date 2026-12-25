@@ -161,16 +161,6 @@ a {
   }
 }
 
-@keyframes subnav-category-arrow-float {
-  0%,
-  100% {
-    transform: translateY(1px);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
 @keyframes navbar-logo-grow {
   from {
     transform: scale(1);
@@ -209,13 +199,13 @@ a {
 }
 
 .subnav-description-bubble {
-  animation: subnav-description-bubble-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: subnav-description-bubble-reveal 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .subnav-description-bubble-text {
   display: block;
   opacity: 0;
-  animation: subnav-description-text-reveal 0.28s ease-out 0.35s forwards;
+  animation: subnav-description-text-reveal 0.2s ease-out 0.1s forwards;
 }
 
 
@@ -235,10 +225,6 @@ a {
 
   .logo-variants-active .logo-white-variant {
     animation: logo-white-crossfade 0.58s ease-in-out infinite;
-  }
-
-  .subnav-category-arrow-float {
-    animation: subnav-category-arrow-float 1.1s ease-in-out infinite;
   }
 
 }
@@ -262,9 +248,19 @@ html[data-hero-visible] .floating-action {
 }
 
 /* Con la barra de compra de un producto a la vista (celular), los botones
-   flotantes suben para no taparla. */
+   flotantes se ocultan: taparían el precio y el botón. La página ya tiene su
+   propio enlace de WhatsApp. */
 @media (max-width: 1023px) {
   html[data-buy-bar] .floating-action {
-    transform: translateY(calc(-4.75rem - env(safe-area-inset-bottom)));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(16px);
+  }
+}
+
+@media print {
+  .floating-action {
+    display: none;
   }
 }

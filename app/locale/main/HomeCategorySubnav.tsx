@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import StoreCategorySubnav from '@/app/locale/store/components/StoreCategorySubnav'
 
-export default function HomeCategorySubnav() {
+export default function HomeCategorySubnav({ showTips }: { showTips: boolean }) {
 	const [isPastHero, setIsPastHero] = useState(false)
 
 	useEffect(() => {
@@ -27,5 +27,5 @@ export default function HomeCategorySubnav() {
 		}
 	}, [])
 
-	return <StoreCategorySubnav activeFilter="tienda" visible={isPastHero} />
+	return <StoreCategorySubnav showTips={showTips} visible={isPastHero} />
 }

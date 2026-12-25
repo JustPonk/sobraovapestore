@@ -1,18 +1,27 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { ChevronUp, Store as StoreIcon } from 'lucide-react'
+import Link from 'next/link'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Store as StoreIcon } from 'lucide-react'
 
 import type { StoreFilterKey } from '../data'
 import { storeFilters } from '../filters'
 
 interface StoreCategorySubnavProps {
-	activeFilter: StoreFilterKey
+	/** Categoría que se está viendo. Sin ella (portada, producto, combo) no se marca ninguna. */
+	activeFilter?: StoreFilterKey
+	/** Falso mientras no haya artículos de verdad (ver hasPublishedTips). */
+	showTips: boolean
 	visible?: boolean
 	/** Sin borde ni sombra inferior: el contenido de abajo continúa el mismo fondo (hero de promociones). */
 	seamless?: boolean
+}
+
+function categoryHref(filter: StoreFilterKey): string {
+	if (filter === 'tips-sobrao') return '/tips-sobrao'
+	if (filter === 'merchandising') return '/merchandising'
+	return filter === 'tienda' ? '/tienda' : `/tienda?filter=${filter}`
 }
 
 const subnavIconMap: Partial<Record<StoreFilterKey, string>> = {
@@ -39,19 +48,16 @@ const subnavDescriptions: Record<StoreFilterKey, string> = {
 	desechables: 'Listos para disfrutar',
 	equipos: 'Pods compactos para tu día',
 	recargables: 'Vapes recargables',
-	merchandising: 'Accesorios y estilo Sobrao',
+	merchandising: 'Ropa y estilo Sobrao',
 	'tips-sobrao': 'Guías para vapear mejor',
 }
 
-export default function StoreCategorySubnav({ activeFilter, visible = true, seamless = false }: StoreCategorySubnavProps) {
-	const pathname = usePathname()
-	const router = useRouter()
-	const subnavRef = useRef<HTMLElement>(null)
+export default function StoreCategorySubnav({ activeFilter, showTips, visible = true, seamless = false }: StoreCategorySubnavProps) {
+	const desktopRowRef = useRef<HTMLDivElement>(null)
+	const lineRef = useRef<HTMLSpanElement>(null)
 	const mobileRailRef = useRef<HTMLDivElement>(null)
 	const mobileRailPauseUntilRef = useRef(0)
-	const accordionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-	const [arrowX, setArrowX] = useState<number | null>(null)
-	const [arrowIsFloating, setArrowIsFloating] = useState(false)
+	const bubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const [expandedFilter, setExpandedFilter] = useState<StoreFilterKey | null>(null)
 
 	useEffect(() => {
@@ -88,48 +94,55 @@ export default function StoreCategorySubnav({ activeFilter, visible = true, seam
 	}, [])
 
 	useEffect(() => () => {
-		if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
+		if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current)
 	}, [])
 
-	const placeArrowAtCategory = (event: ReactMouseEvent<HTMLButtonElement>, mobile: boolean) => {
-		if (mobile || !subnavRef.current) return
-		const navBounds = subnavRef.current.getBoundingClientRect()
-		const buttonBounds = event.currentTarget.getBoundingClientRect()
-		const nextX = buttonBounds.left - navBounds.left + buttonBounds.width / 2
-		const isFirstPosition = arrowX === null
-		setArrowIsFloating(isFirstPosition)
-		setArrowX(nextX)
+	/** Lleva la línea (computadora) a un enlace o, sin él, a la categoría activa. Si no hay ninguna, se esconde. */
+	const moveLine = useCallback((link?: HTMLElement) => {
+		const line = lineRef.current
+		const target = link ?? desktopRowRef.current?.querySelector<HTMLElement>('[aria-current]')
+		if (!line) return
+		if (!target) {
+			line.style.opacity = '0'
+			return
+		}
+		// Si estaba escondida aparece ya en su sitio, sin cruzar la barra.
+		const appears = line.style.opacity !== '1'
+		if (appears) line.style.transition = 'none'
+		line.style.left = `${target.offsetLeft + 12}px`
+		line.style.width = `${Math.max(0, target.offsetWidth - 24)}px`
+		if (appears) {
+			line.getBoundingClientRect()
+			line.style.transition = ''
+		}
+		line.style.opacity = '1'
+	}, [])
+
+	useLayoutEffect(() => {
+		const row = desktopRowRef.current
+		if (!row) return
+		moveLine()
+		// Los anchos cambian al cargar la letra o al ajustar la ventana.
+		const observer = new ResizeObserver(() => moveLine())
+		observer.observe(row)
+		return () => observer.disconnect()
+	}, [activeFilter, showTips, moveLine])
+
+	const pointAt = (link: HTMLElement, filter: StoreFilterKey) => {
+		moveLine(link)
+		if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current)
+		setExpandedFilter(null)
+		bubbleTimerRef.current = setTimeout(() => setExpandedFilter(filter), 400)
 	}
 
-	const handleCategoryMouseEnter = (
-		event: ReactMouseEvent<HTMLButtonElement>,
-		filter: StoreFilterKey,
-		mobile: boolean
-	) => {
-		placeArrowAtCategory(event, mobile)
-		if (mobile) return
-		if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
-		accordionTimerRef.current = setTimeout(() => setExpandedFilter(filter), 2000)
-	}
-
-	const handleCategoryMouseLeave = (mobile: boolean) => {
-		if (mobile) return
-		if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
+	const stopPointing = () => {
+		moveLine()
+		if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current)
 		setExpandedFilter(null)
 	}
 
-	const handleFilterChange = (filter: StoreFilterKey) => {
-		if (filter === 'tips-sobrao') {
-			router.push('/tips-sobrao')
-			return
-		}
-		const isStoreRoute = pathname === '/tienda'
-		const params = new URLSearchParams(isStoreRoute ? window.location.search : '')
-		params.set('filter', filter)
-		router.replace(`/tienda?${params.toString()}`, { scroll: false })
-	}
-
-	const renderButton = (filter: (typeof storeFilters)[number], key: string, mobile = false) => {
+	/** `copy`: repetición del carrusel del celular; no se lee ni recibe el foco del teclado. */
+	const renderLink = (filter: (typeof storeFilters)[number], key: string, mobile = false, copy = false) => {
 		const isActive = filter.key === activeFilter
 		const isPods = filter.key === 'equipos'
 		const iconSrc = subnavIconMap[filter.key]
@@ -137,18 +150,19 @@ export default function StoreCategorySubnav({ activeFilter, visible = true, seam
 		const hasStoreIcon = filter.key === 'tienda'
 
 		return (
-			<button
+			<Link
 				key={key}
-				type="button"
-				onMouseEnter={(event) => handleCategoryMouseEnter(event, filter.key, mobile)}
-				onMouseLeave={() => handleCategoryMouseLeave(mobile)}
-				onClick={() => handleFilterChange(filter.key)}
-				className={`subnav-category-button group inline-flex shrink-0 rounded-md bg-transparent font-bold uppercase text-[#DEDCFF] [font-family:var(--font-satoshi)] ${
+				href={categoryHref(filter.key)}
+				prefetch={false}
+				onMouseEnter={mobile ? undefined : (event) => pointAt(event.currentTarget, filter.key)}
+				className={`subnav-category-button group inline-flex shrink-0 rounded-md bg-transparent font-bold uppercase text-[#DEDCFF]! focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#DEDCFF] [font-family:var(--font-satoshi)] ${
 					mobile
-						? 'h-9 w-auto items-center justify-center gap-2 px-4 text-[0.7rem] tracking-[0.025em] whitespace-nowrap transition-colors hover:bg-[#DEDCFF]/10'
-						: 'relative h-10 w-auto items-center justify-center overflow-visible px-5 text-[0.72rem] transition-colors duration-200 hover:bg-[#DEDCFF]/10'
+						? 'relative h-9 w-auto items-center justify-center gap-2 px-4 text-base tracking-[0.025em] whitespace-nowrap transition-colors hover:bg-[#DEDCFF]/10'
+						: 'relative h-10 w-auto items-center justify-center overflow-visible px-5 text-base transition-colors duration-200 hover:bg-[#DEDCFF]/10'
 				}`}
-				aria-pressed={isActive}
+				aria-current={isActive ? 'page' : undefined}
+				aria-hidden={copy || undefined}
+				tabIndex={copy ? -1 : undefined}
 			>
 					<span className="relative z-10 inline-flex items-center justify-center gap-1">
 					{iconSrc || hasStoreIcon ? (
@@ -159,10 +173,10 @@ export default function StoreCategorySubnav({ activeFilter, visible = true, seam
 								alt=""
 								fill
 								sizes="(max-width: 767px) 24px, 80px"
-								className={`object-contain transition-opacity duration-150 ${isPods ? 'scale-[1.1]' : ''} ${salmonIconSrc ? 'group-hover:opacity-0' : ''}`}
+								className={`object-contain transition-opacity duration-150 ${isPods ? 'scale-[1.1]' : ''} ${salmonIconSrc ? (isActive ? 'opacity-0' : 'group-hover:opacity-0') : ''}`}
 							/>
 						) : (
-							<StoreIcon className="h-full w-full scale-[0.68] text-[#DEDCFF] transition-colors duration-150 group-hover:text-[#FF4F79]" aria-hidden="true" />
+							<StoreIcon className={`h-full w-full scale-[0.68] transition-colors duration-150 group-hover:text-[#FF4F79] ${isActive ? 'text-[#FF4F79]' : 'text-[#DEDCFF]'}`} aria-hidden="true" />
 						)}
 						{salmonIconSrc ? (
 							<Image
@@ -170,27 +184,28 @@ export default function StoreCategorySubnav({ activeFilter, visible = true, seam
 								alt=""
 								fill
 								sizes="80px"
-							className={`object-contain opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${isPods ? 'scale-[1.1]' : ''}`}
+							className={`object-contain transition-opacity duration-150 ${isActive ? '' : 'opacity-0 group-hover:opacity-100'} ${isPods ? 'scale-[1.1]' : ''}`}
 							/>
 						) : null}
 					</span>
 					) : null}
 					<span className={`relative ${mobile ? '' : 'flex flex-col items-start'}`}>
-						<span className="origin-left font-bold transition-colors duration-200 group-hover:text-[#FF4F79] [font-family:var(--font-satoshi)]">
-							{filter.label}
+						<span className={`origin-left font-bold transition-colors duration-200 group-hover:text-[#FF4F79] [font-family:var(--font-satoshi)] ${isActive ? 'text-[#FF4F79]' : ''}`}>
+							{filter.key === 'tienda' ? 'Todo' : filter.label}
 						</span>
 					</span>
 				</span>
-			</button>
+				{isActive && mobile ? <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-[#FF4F79]" /> : null}
+			</Link>
 		)
 	}
 
-	const mobileFilters = [...storeFilters, ...storeFilters, ...storeFilters]
+	const filters = storeFilters.filter((filter) => showTips || filter.key !== 'tips-sobrao')
+	const mobileFilters = [...filters, ...filters, ...filters]
 
 	return (
 		<nav
 			aria-label="Categorías de la tienda"
-			ref={subnavRef}
 			className={`fixed inset-x-0 z-[55] bg-[#0E0C33] transition-[opacity,transform] duration-300 ease-out ${
 				seamless ? '' : 'border-b border-white/15 shadow-[0_8px_18px_rgba(14,12,51,0.24)]'
 			} ${
@@ -199,12 +214,6 @@ export default function StoreCategorySubnav({ activeFilter, visible = true, seam
 					: 'pointer-events-none -translate-y-3 opacity-0'
 			}`}
 			style={{ top: 'var(--sobrao-navbar-height, 4rem)' }}
-			onMouseLeave={() => {
-				setArrowX(null)
-				setArrowIsFloating(false)
-				if (accordionTimerRef.current) clearTimeout(accordionTimerRef.current)
-				setExpandedFilter(null)
-			}}
 		>
 			<div className="mx-auto w-full max-w-[1920px] px-3 py-1 md:px-6 md:py-1.5 lg:px-8 xl:px-10">
 				<div
@@ -221,33 +230,27 @@ export default function StoreCategorySubnav({ activeFilter, visible = true, seam
 					className="relative left-1/2 w-screen -translate-x-1/2 touch-pan-x overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
 				>
 					<div className="flex w-max gap-3">
-						{mobileFilters.map((filter, index) => renderButton(filter, `${filter.key}-mobile-${index}`, true))}
+						{mobileFilters.map((filter, index) => renderLink(filter, `${filter.key}-mobile-${index}`, true, Math.floor(index / filters.length) !== 1))}
 					</div>
 				</div>
 
-				<div className="hidden min-w-max items-center justify-center gap-3 md:flex">
-					{storeFilters.map((filter) => renderButton(filter, filter.key))}
-				</div>
-			</div>
-			{arrowX !== null ? (
-				<span
-					aria-hidden="true"
-					style={{ left: `${arrowX}px` }}
-					onTransitionEnd={(event) => {
-						if (event.propertyName === 'left') setArrowIsFloating(true)
-					}}
-					className="pointer-events-none absolute bottom-[-52px] hidden -translate-x-1/2 text-[#FF4F79] transition-[left] duration-500 ease-out md:block"
-				>
-					<span className={arrowIsFloating ? 'relative block subnav-category-arrow-float' : 'relative block'}>
-						<ChevronUp className="h-14 w-14 drop-shadow-[0_3px_5px_rgba(14,12,51,0.22)]" strokeWidth={4.5} />
+				<div ref={desktopRowRef} onMouseLeave={stopPointing} className="relative hidden min-w-max items-center justify-center gap-3 md:flex">
+					{filters.map((filter) => renderLink(filter, filter.key))}
+					<span
+						ref={lineRef}
+						aria-hidden="true"
+						style={{ opacity: 0 }}
+						className="pointer-events-none absolute -bottom-1.5 h-[3px] rounded-full bg-[#FF4F79] transition-[left,width,opacity] duration-300 ease-out motion-reduce:transition-none"
+					>
+						<span className="absolute bottom-full left-1/2 h-[6px] w-3 -translate-x-1/2 bg-[#FF4F79] [clip-path:polygon(50%_0,100%_100%,0_100%)]" />
 						{expandedFilter ? (
-							<span className="subnav-description-bubble absolute left-1/2 top-[calc(100%-1.25rem)] z-20 block w-56 -translate-x-1/2 rounded-lg bg-[#FF4F79] px-4 py-3 text-center text-[0.88rem] font-bold normal-case leading-snug tracking-normal text-[#0E0C33] shadow-[0_12px_22px_rgba(14,12,51,0.25)] [font-family:var(--font-satoshi)]">
+							<span className="subnav-description-bubble absolute left-1/2 top-[calc(100%+6px)] block w-max -translate-x-1/2 rounded-lg bg-[#FF4F79] px-3 py-1.5 text-sm font-bold leading-snug text-[#0E0C33] shadow-[0_8px_16px_rgba(14,12,51,0.22)]">
 								<span className="subnav-description-bubble-text">{subnavDescriptions[expandedFilter]}</span>
 							</span>
 						) : null}
 					</span>
-				</span>
-			) : null}
+				</div>
+			</div>
 		</nav>
 	)
 }

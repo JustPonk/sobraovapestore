@@ -5,11 +5,32 @@ import { sendNotification, WebPushError } from 'web-push'
 import { formatPEN } from '@/utils/format'
 import { createAdminClient } from '@/utils/supabase/admin'
 
+export interface StaffPush {
+	title: string
+	body: string
+	tag: string
+	/** Página del panel que se abre al tocar el aviso. */
+	url: string
+}
+
+/** Avisa de un pedido nuevo al equipo. */
+export function sendOrderPush(order: { id: string; order_number: string; total: number }): Promise<void> {
+	return sendStaffPush(
+		{
+			title: `Nuevo pedido · ${formatPEN(order.total)}`,
+			body: `${order.order_number}. Verifica el Yape antes de 2 horas.`,
+			tag: order.id,
+			url: `/pedidos/${order.id}`,
+		},
+		2 * 60 * 60
+	)
+}
+
 /**
- * Avisa de un pedido nuevo a los celulares del equipo que activaron los avisos
- * en el panel. Sin nombre ni teléfono del cliente: se ve con la pantalla bloqueada.
+ * Envía un aviso a los celulares del equipo que los activaron en el panel. No
+ * incluyas nombre ni teléfono del cliente: se ve con la pantalla bloqueada.
  */
-export async function sendOrderPush(order: { id: string; order_number: string; total: number }): Promise<void> {
+export async function sendStaffPush(push: StaffPush, ttlSeconds: number): Promise<void> {
 	const admin = createAdminClient()
 	const [config, subs, staff] = await Promise.all([
 		admin.from('push_config').select('public_key,private_key').eq('id', 1).maybeSingle(),
@@ -28,18 +49,13 @@ export async function sendOrderPush(order: { id: string; order_number: string; t
 		publicKey: config.data.public_key as string,
 		privateKey: config.data.private_key as string,
 	}
-	const payload = JSON.stringify({
-		title: `Nuevo pedido · ${formatPEN(order.total)}`,
-		body: `${order.order_number}. Verifica el Yape antes de 2 horas.`,
-		tag: order.id,
-		url: `/pedidos/${order.id}`,
-	})
+	const payload = JSON.stringify(push)
 	await Promise.all(
 		targets.map(async (s) => {
 			try {
 				await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
 					vapidDetails,
-					TTL: 2 * 60 * 60,
+					TTL: ttlSeconds,
 					urgency: 'high',
 					timeout: 5000,
 				})
