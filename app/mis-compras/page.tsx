@@ -8,13 +8,15 @@ import { storefrontFrameClass } from '@/app/locale/store/storeStyles'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { COUNTED_STATUSES } from '@/utils/reviews'
+import type { EarnedReward, RewardTier } from '@/utils/rewards'
 import OrdersView, { type OrdersFilter, type OrderView } from './OrdersView'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 export const metadata: Metadata = {
-	title: 'Mis compras | Sobrao Vape Store',
+	title: 'Mis compras',
+	robots: { index: false },
 	description: 'Consulta el estado y detalle de tus compras en Sobrao Vape Store.',
 }
 
@@ -81,7 +83,7 @@ export default async function MisComprasPage({
 	const orderRows = (ordersResult.data ?? []) as OrderRow[]
 	const orderIds = orderRows.map((order) => order.id)
 
-	const [itemsResult, whatsappRes, reviewsResult] = await Promise.all([
+	const [itemsResult, whatsappRes, reviewsResult, rewardsResult] = await Promise.all([
 		orderIds.length
 			? admin
 					.from('order_items')
@@ -92,6 +94,11 @@ export default async function MisComprasPage({
 			: Promise.resolve({ data: [] as OrderItemRow[], error: null }),
 		getSupportWhatsappSetting().catch(() => ({ ok: true as const, data: null })),
 		admin.from('product_reviews').select('product_id').eq('user_id', user.id),
+		admin
+			.from('loyalty_rewards')
+			.select('id, lap, tier, delivered_at, coupon:coupons(code, uses_count, is_active)')
+			.eq('user_id', user.id)
+			.order('created_at', { ascending: false }),
 	])
 	const loadError = Boolean(ordersResult.error || itemsResult.error)
 
@@ -135,6 +142,24 @@ export default async function MisComprasPage({
 	const spent = orders
 		.filter((order) => COUNTED_STATUSES.includes(order.status))
 		.reduce((sum, order) => sum + order.total, 0)
+	const rewards: EarnedReward[] = (
+		(rewardsResult.data ?? []) as unknown as Array<{
+			id: string
+			lap: number
+			tier: RewardTier
+			delivered_at: string | null
+			coupon: { code: string; uses_count: number; is_active: boolean } | null
+		}>
+	).map(({ id, lap, tier, delivered_at, coupon }) => ({
+		id,
+		lap,
+		tier,
+		code: coupon?.code ?? null,
+		status:
+			tier === 'sorpresa'
+				? delivered_at ? 'entregado' : 'pendiente'
+				: coupon?.is_active && coupon.uses_count === 0 ? 'disponible' : 'usado',
+	}))
 	const whatsapp = ((whatsappRes.ok ? whatsappRes.data : null) ?? '').replace(/\D/g, '') || DEFAULT_SUPPORT_WHATSAPP
 
 	return (
@@ -146,7 +171,7 @@ export default async function MisComprasPage({
 			<main className="pt-20 sm:pt-24">
 				<section className={`${storefrontFrameClass} py-8 sm:py-12`}>
 					<div className="mx-auto max-w-4xl">
-						<OrdersView orders={orders} filter={filter} spent={spent} whatsapp={whatsapp} loadError={loadError} />
+						<OrdersView orders={orders} filter={filter} spent={spent} rewards={rewards} whatsapp={whatsapp} loadError={loadError} />
 					</div>
 				</section>
 			</main>
