@@ -98,12 +98,15 @@ function PromoCard({ item, isActive }: { item: PromoCarouselItem; isActive: bool
 				</div>
 			</div>
 
+			{/* Toda la tarjeta lleva al producto, también las de los lados */}
+			<Link href={item.href} tabIndex={-1} aria-hidden draggable={false} className="absolute inset-0 rounded-[1.75rem]" />
+
 			{/* Siempre en el DOM para que no cambie el alto: aparece suave en la activa */}
 			<Link
 				href={item.href}
 				tabIndex={isActive ? undefined : -1}
 				aria-hidden={isActive ? undefined : true}
-				className={`mt-auto block w-full rounded-full bg-white py-2 text-center text-xs font-black uppercase tracking-[0.08em] !text-[#0A0926] transition duration-300 hover:bg-white/90 sm:text-sm lg:py-2.5 lg:text-base ${
+				className={`relative mt-auto block w-full rounded-full bg-white py-2 text-center text-xs font-black uppercase tracking-[0.08em] !text-[#0A0926] transition duration-300 hover:bg-white/90 sm:text-sm lg:py-2.5 lg:text-base ${
 					isActive ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'
 				}`}
 			>
