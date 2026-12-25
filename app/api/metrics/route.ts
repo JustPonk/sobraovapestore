@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 
-import { parseMetric } from '@/utils/metrics'
+import { NO_COUNT_COOKIE, parseMetric } from '@/utils/metrics'
 import { createAdminClient } from '@/utils/supabase/admin'
 
 const BOT_RE = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|whatsapp/i
@@ -10,11 +10,12 @@ const MAX_PER_MINUTE = 300
 let windowStart = 0
 let windowCount = 0
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
 	const done = new NextResponse(null, { status: 204 })
 	// En desarrollo no se cuenta: usa la misma base que la tienda real.
 	if (process.env.NODE_ENV !== 'production') return done
 	if (req.headers.get('sec-fetch-site') !== 'same-origin') return done
+	if (req.cookies.has(NO_COUNT_COOKIE)) return done
 	if (BOT_RE.test(req.headers.get('user-agent') ?? 'bot')) return done
 
 	const now = Date.now()

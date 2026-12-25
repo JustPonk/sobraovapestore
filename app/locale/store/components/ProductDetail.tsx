@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { ChevronDown, MessageCircle, Minus, Plus, ShoppingBag, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import RatingStars from '@/app/components/reviews/RatingStars'
+
 import { upsertCartItem } from '../cartStorage'
 import type { StoreProduct, StoreVariantSummary, StoreProductImage } from '../data'
 
@@ -21,27 +23,6 @@ function formatPen(value: number) {
 	})
 		.format(value)
 		.replace('PEN', 'S/.')
-}
-
-function RatingStars({ rating }: { rating: number }) {
-	return (
-		<div className="flex items-center gap-0.5 text-[#1f2a9b]">
-			{Array.from({ length: 5 }).map((_, index) => {
-				const fillLevel = Math.max(0, Math.min(1, rating - index))
-				return (
-					<span key={index} className="relative inline-flex">
-						<Star className="h-5 w-5 text-[#c9c0ff]" fill="currentColor" />
-						<span
-							className="absolute inset-0 overflow-hidden"
-							style={{ width: `${fillLevel * 100}%` }}
-						>
-							<Star className="h-5 w-5 text-[#1f2a9b]" fill="currentColor" />
-						</span>
-					</span>
-				)
-			})}
-		</div>
-	)
 }
 
 function variantOptionLabel(v: StoreVariantSummary): string {
@@ -231,7 +212,16 @@ export default function ProductDetail({ product }: ProductDetailProps) {
 								{isOutOfStock ? 'Sin stock' : 'Hay stock'}
 							</span>
 						</div>
-						<RatingStars rating={product.rating} />
+						<a href="#opiniones" className="flex min-h-11 items-center gap-2 text-sm font-bold text-[#1f2a9b] underline-offset-4 hover:underline">
+							{product.reviewCount ? (
+								<>
+									<RatingStars rating={product.rating} />
+									{product.rating.toFixed(1)} ({product.reviewCount})
+								</>
+							) : (
+								'Ver opiniones'
+							)}
+						</a>
 					</div>
 
 					{/* SABOR (antes Características) */}

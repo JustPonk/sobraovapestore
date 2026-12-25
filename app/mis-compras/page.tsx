@@ -7,6 +7,7 @@ import { getSupportWhatsappSetting } from '@/app/actions'
 import { storefrontFrameClass } from '@/app/locale/store/storeStyles'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import { COUNTED_STATUSES } from '@/utils/reviews'
 import OrdersView, { type OrdersFilter, type OrderView } from './OrdersView'
 
 export const dynamic = 'force-dynamic'
@@ -19,8 +20,6 @@ export const metadata: Metadata = {
 
 const DEFAULT_SUPPORT_WHATSAPP = '51960714471'
 const FILTERS: OrdersFilter[] = ['todos', 'en-curso', 'completados', 'cancelados']
-/** Estados que cuentan para las metas de compra (pago confirmado). */
-const COUNTED_STATUSES = ['paid', 'processing', 'shipped', 'delivered']
 
 type OrderRow = {
 	id: string
@@ -45,7 +44,7 @@ type OrderItemRow = {
 	variant: {
 		name: string | null
 		images: { image_url: string; position: number }[]
-		product: { name: string; slug: string | null; image_url: string | null; brand: { name: string } | null } | null
+		product: { id: string; name: string; slug: string | null; image_url: string | null; brand: { name: string } | null } | null
 	} | null
 }
 
@@ -82,18 +81,21 @@ export default async function MisComprasPage({
 	const orderRows = (ordersResult.data ?? []) as OrderRow[]
 	const orderIds = orderRows.map((order) => order.id)
 
-	const [itemsResult, whatsappRes] = await Promise.all([
+	const [itemsResult, whatsappRes, reviewsResult] = await Promise.all([
 		orderIds.length
 			? admin
 					.from('order_items')
 					.select(
-						'id, order_id, product_name_snapshot, quantity, unit_price, variant:product_variants(name, images:product_variant_images(image_url,position), product:products(name,slug,image_url,brand:brands(name)))'
+						'id, order_id, product_name_snapshot, quantity, unit_price, variant:product_variants(name, images:product_variant_images(image_url,position), product:products(id,name,slug,image_url,brand:brands(name)))'
 					)
 					.in('order_id', orderIds)
 			: Promise.resolve({ data: [] as OrderItemRow[], error: null }),
 		getSupportWhatsappSetting().catch(() => ({ ok: true as const, data: null })),
+		admin.from('product_reviews').select('product_id').eq('user_id', user.id),
 	])
 	const loadError = Boolean(ordersResult.error || itemsResult.error)
+
+	const reviewed = new Set((reviewsResult.data ?? []).map((review) => review.product_id as string))
 
 	const itemsByOrder = new Map<string, OrderView['items']>()
 	for (const item of (itemsResult.data ?? []) as unknown as OrderItemRow[]) {
@@ -110,6 +112,7 @@ export default async function MisComprasPage({
 			unitPrice: Number(item.unit_price) || 0,
 			imageUrl: publicImageUrl(image),
 			href: variant?.product?.slug ? `/producto/${variant.product.slug}` : null,
+			reviewed: variant?.product ? reviewed.has(variant.product.id) : false,
 		})
 		itemsByOrder.set(item.order_id, list)
 	}

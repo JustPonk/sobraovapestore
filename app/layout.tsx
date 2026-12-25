@@ -34,7 +34,7 @@ const organizationStructuredData = {
 			name: 'Sobrao Vape Store',
 			legalName: 'Sobrao Vape Store SAC',
 			url: 'https://sobraostore.com',
-			logo: 'https://sobraostore.com/logosobrao.png',
+			logo: 'https://sobraostore.com/LOGO_SOBRAO_BLUE.png',
 			telephone: '+51960714471',
 			address: {
 				'@type': 'PostalAddress',

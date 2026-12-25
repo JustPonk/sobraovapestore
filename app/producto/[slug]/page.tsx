@@ -9,6 +9,8 @@ import ProductDetail from '@/app/locale/store/components/ProductDetail'
 import RelatedProducts from '@/app/locale/store/components/RelatedProducts'
 import StoreCategorySubnav from '@/app/locale/store/components/StoreCategorySubnav'
 
+import ProductReviews from './ProductReviews'
+
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
@@ -83,6 +85,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">
 					<ProductDetail product={product} />
 				</section>
+
+				<ProductReviews productId={product.id} rating={product.rating} count={product.reviewCount} />
 
 				<RelatedProducts products={relatedProducts} />
 
