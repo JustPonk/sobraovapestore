@@ -1,11 +1,22 @@
+import type { Metadata } from 'next'
+
 import Footer from '@/app/components/footer/footer'
 import Content from '@/app/locale/main/content/content'
 import HomeCategorySubnav from '@/app/locale/main/HomeCategorySubnav'
 import Hero from '@/app/locale/main/hero/hero'
 import { getHeroDesign } from '@/app/locale/main/hero/heroData'
+import { pageMetadata } from '@/utils/seo'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
+
+export const metadata: Metadata = pageMetadata({
+	title: 'Sobrao Vape Store | Vapes originales en Lima',
+	absoluteTitle: true,
+	description:
+		'Tienda online de vapes originales en Lima. Descubre desechables, pods, recargables, promociones y entrega rápida.',
+	path: '/',
+})
 
 export default async function Home() {
 	const heroDesign = await getHeroDesign().catch(() => ({ desktopCount: 1, mobileCount: 1, slides: [] }))

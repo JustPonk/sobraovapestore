@@ -2,7 +2,7 @@ import AuthShell from '@/app/components/auth/AuthShell'
 import RecoverForm from './RecoverForm'
 
 export const metadata = {
-	title: 'Recuperar contraseña · Sobrao Vape Store',
+	title: 'Recuperar contraseña',
 	description: 'Te enviamos un enlace para crear una contraseña nueva.',
 	robots: { index: false },
 }

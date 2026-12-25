@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { getStoreCombos, getStoreProducts } from '@/app/locale/store/data'
+import { getPublishedTips } from '@/app/locale/tips/data'
+import { isPlaceholder } from '@/utils/seo'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sobraostore.com').replace(/\/$/, '')
@@ -14,7 +16,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	]
 
 	try {
-		const [products, combos] = await Promise.all([getStoreProducts(), getStoreCombos()])
+		const [products, combos, allTips] = await Promise.all([
+			getStoreProducts(),
+			getStoreCombos(),
+			getPublishedTips().catch(() => []),
+		])
+		const tips = allTips.filter((tip) => !isPlaceholder(tip.title, tip.excerpt))
 		return [
 			...staticRoutes,
 			...products.map((product) => ({
@@ -28,6 +35,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 				lastModified: now,
 				changeFrequency: 'weekly' as const,
 				priority: 0.7,
+			})),
+			...(tips.length
+				? [{ url: `${siteUrl}/tips-sobrao`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.5 }]
+				: []),
+			...tips.map((tip) => ({
+				url: `${siteUrl}/tips-sobrao/${encodeURIComponent(tip.slug)}`,
+				lastModified: tip.publishedAt ? new Date(tip.publishedAt) : now,
+				changeFrequency: 'monthly' as const,
+				priority: 0.5,
 			})),
 		]
 	} catch {

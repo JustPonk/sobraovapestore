@@ -77,22 +77,8 @@ export const metadata: Metadata = {
 		'pods',
 		'vapes recargables',
 	],
-	alternates: { canonical: '/' },
-	openGraph: {
-		type: 'website',
-		locale: 'es_PE',
-		url: '/',
-		siteName: 'Sobrao Vape Store',
-		title: 'Sobrao Vape Store | Vapes originales en Lima',
-		description:
-			'Tienda online de vapes originales en Lima, con promociones y entrega rápida.',
-	},
-	twitter: {
-		card: 'summary',
-		title: 'Sobrao Vape Store | Vapes originales en Lima',
-		description:
-			'Tienda online de vapes originales en Lima, con promociones y entrega rápida.',
-	},
+	// Sin `alternates` ni `openGraph` aquí: se heredarían y todas las páginas
+	// dirían a Google que su original es la portada. Ver utils/seo.ts.
 	robots: { index: true, follow: true },
 }
 

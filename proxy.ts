@@ -23,6 +23,16 @@ export async function proxy(request: NextRequest) {
 		callback.searchParams.set('next', '/tienda')
 		return NextResponse.redirect(callback)
 	}
+	// Una sola dirección: www.sobraostore.com lleva a sobraostore.com. Las rutas
+	// /api se dejan igual para no cortar inicios de sesión en curso.
+	const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '').split(',')[0].trim().toLowerCase()
+	if (
+		host === 'www.sobraostore.com' &&
+		(request.method === 'GET' || request.method === 'HEAD') &&
+		!request.nextUrl.pathname.startsWith('/api/')
+	) {
+		return NextResponse.redirect(`https://sobraostore.com${request.nextUrl.pathname}${request.nextUrl.search}`, 308)
+	}
 	const baseResponse = (await updateSession(request)) ?? NextResponse.next()
 	const response = (baseResponse instanceof Response ? baseResponse : NextResponse.next()) as ReturnType<typeof NextResponse.next>
 

@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { Check, CircleHelp, MapPin, PackageOpen, Star, Store, Ticket, Truck, XCircle } from 'lucide-react'
 
 import { formatDateTimeLima, formatPEN } from '@/utils/format'
+import type { EarnedReward } from '@/utils/rewards'
 import ProgresoCompras from './ProgresoCompras'
+import MisPremios from './MisPremios'
 
 /* ---------- datos que la página entrega a la vista ---------- */
 
@@ -41,6 +43,7 @@ type Props = {
 	orders: OrderView[]
 	filter: OrdersFilter
 	spent: number
+	rewards: EarnedReward[]
 	whatsapp: string
 	loadError: boolean
 }
@@ -279,7 +282,7 @@ function OrderCard({ order, whatsapp }: { order: OrderView; whatsapp: string }) 
 
 /* ---------- página ---------- */
 
-export default function OrdersView({ orders, filter, spent, whatsapp, loadError }: Props) {
+export default function OrdersView({ orders, filter, spent, rewards, whatsapp, loadError }: Props) {
 	const counts = Object.fromEntries(
 		FILTERS.map((f) => [f.id, orders.filter((o) => matchesFilter(o.status, f.id)).length])
 	) as Record<OrdersFilter, number>
@@ -294,6 +297,7 @@ export default function OrdersView({ orders, filter, spent, whatsapp, loadError 
 			</div>
 			<div className="mb-7 sm:mb-9">
 				<ProgresoCompras spent={spent} />
+				<MisPremios rewards={rewards} whatsapp={whatsapp} />
 			</div>
 
 			{loadError ? (

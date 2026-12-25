@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/utils/seo'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
@@ -9,11 +10,12 @@ import {
 	storefrontSectionTitleWrapClass,
 } from '@/app/locale/store/storeStyles'
 
-export const metadata: Metadata = {
-	title: 'Política de Privacidad | Sobrao Vape Store',
+export const metadata: Metadata = pageMetadata({
+	title: 'Política de Privacidad',
 	description:
 		'Política de Privacidad y protección de datos personales conforme Ley 29733 del Perú. Qué datos guardamos, para qué, cuánto tiempo y tus derechos ARSUL.',
-}
+	path: '/politica-de-privacidad',
+})
 
 const HIGHLIGHT_CARD =
 	'rounded-3xl border border-white/60 bg-white/80 p-6 shadow-[0_10px_40px_-12px_rgba(31,42,155,0.15)] backdrop-blur-sm sm:p-8'
@@ -134,6 +136,17 @@ export default function PrivacyPage() {
 								</div>
 								<div className="text-sm text-slate-500 mt-1">
 									📌 Finalidad: verificación manual de la transacción antes del despacho.
+								</div>
+							</li>
+							<li className={LI}>
+								<div>
+									<span className="font-bold text-[#1f2a9b]">Perfil público (opcional):</span>{' '}
+									foto o avatar, marco y título que eliges en «Mi perfil».
+								</div>
+								<div className="text-sm text-slate-500 mt-1">
+									📌 Finalidad: mostrarlos junto a tu nombre y la inicial de tu apellido en las
+									reseñas que escribes. El título depende de tus compras; el monto nunca se
+									muestra. Puedes cambiar o borrar tu foto cuando quieras.
 								</div>
 							</li>
 						</ul>

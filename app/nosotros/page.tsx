@@ -1,15 +1,17 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/utils/seo'
 import Link from 'next/link'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
 import { storefrontFrameClass } from '@/app/locale/store/storeStyles'
 
-export const metadata: Metadata = {
-	title: 'Nosotros | Sobrao Vape Store',
-	description: 'Conoce Sobrao Vape Store, tienda online peruana para mayores de 18 años.',
-	alternates: { canonical: '/nosotros' },
-}
+export const metadata: Metadata = pageMetadata({
+	title: 'Nosotros',
+	description:
+		'Conoce Sobrao Vape Store, tienda online peruana para mayores de 18 años.',
+	path: '/nosotros',
+})
 
 export default function NosotrosPage() {
 	return (

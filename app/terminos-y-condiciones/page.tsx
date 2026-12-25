@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/utils/seo'
 
 import Footer from '@/app/components/footer/footer'
 import Navbar from '@/app/components/navbar/navbar'
@@ -9,11 +10,12 @@ import {
 	storefrontSectionTitleWrapClass,
 } from '@/app/locale/store/storeStyles'
 
-export const metadata: Metadata = {
-	title: 'Términos y Condiciones | Sobrao Vape Store',
+export const metadata: Metadata = pageMetadata({
+	title: 'Términos y Condiciones',
 	description:
 		'Términos y condiciones generales de compra, envío, cambios, devoluciones y métodos de pago en Sobrao Vape Store.',
-}
+	path: '/terminos-y-condiciones',
+})
 
 const HIGHLIGHT_CARD =
 	'rounded-3xl border border-white/60 bg-white/80 p-6 shadow-[0_10px_40px_-12px_rgba(31,42,155,0.15)] backdrop-blur-sm sm:p-8'

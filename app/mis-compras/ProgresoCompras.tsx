@@ -4,18 +4,15 @@ import Link from 'next/link'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { ArrowRight, Check, Gift, Ticket, Truck, type LucideIcon } from 'lucide-react'
 
+import { COSMETICS } from '@/utils/looks'
+import { LAP_AMOUNT, REWARDS, lapProgress, type RewardTier } from '@/utils/rewards'
 import styles from './ProgresoCompras.module.css'
 
-type Meta = { amount: number; label: string; icon: LucideIcon }
-
-const META_FINAL = 350
-const METAS: Meta[] = [
-	{ amount: 175, label: 'Envío gratis', icon: Truck },
-	{ amount: 262.5, label: 'Cupón', icon: Ticket },
-	{ amount: 350, label: 'Sorpresa', icon: Gift },
-]
+const ICONS: Record<RewardTier, LucideIcon> = { envio: Truck, cupon: Ticket, sorpresa: Gift }
+const METAS = REWARDS.map((reward) => ({ ...reward, icon: ICONS[reward.tier] }))
+type Meta = (typeof METAS)[number]
 /** Cuántas metas había desbloqueadas la última vez que el cliente vio la página. */
-const STORAGE_KEY = 'sobrao-metas-vistas'
+const STORAGE_KEY = 'sobrao-premios-vistos'
 
 const pen = (n: number) =>
 	new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(n)
@@ -38,17 +35,20 @@ function useCountUp(target: number, ms = 1400) {
 	return value
 }
 
-export default function ProgresoCompras({ spent }: { spent: number }) {
+export default function ProgresoCompras({ spent: total }: { spent: number }) {
 	const [listo, setListo] = useState(false) // dispara el llenado tras el primer pintado
 	const [nuevaMeta, setNuevaMeta] = useState<Meta | null>(null)
+	const { lap, amount: spent } = lapProgress(total)
 	const shown = useCountUp(spent)
 
 	const desbloqueadas = METAS.filter((m) => spent >= m.amount).length
-	const siguiente = METAS[desbloqueadas] ?? null
+	const ganadasEnTotal = lap * METAS.length + desbloqueadas
+	// Siempre hay una siguiente: al llegar a la última empieza otra vuelta.
+	const siguiente = METAS[desbloqueadas]
 	const anterior = desbloqueadas ? METAS[desbloqueadas - 1].amount : 0
 	// Anillo: avance dentro del tramo actual (de la meta anterior a la siguiente).
-	const tramo = siguiente ? Math.max(0, Math.min(1, (spent - anterior) / (siguiente.amount - anterior))) : 1
-	const barra = Math.max(0, Math.min(100, (spent / META_FINAL) * 100))
+	const tramo = Math.max(0, Math.min(1, (spent - anterior) / (siguiente.amount - anterior)))
+	const barra = Math.max(0, Math.min(100, (spent / LAP_AMOUNT) * 100))
 
 	useEffect(() => {
 		const id = requestAnimationFrame(() => setListo(true))
@@ -56,10 +56,10 @@ export default function ProgresoCompras({ spent }: { spent: number }) {
 		let timer = 0
 		try {
 			const vistas = Number(localStorage.getItem(STORAGE_KEY) ?? 0)
-			if (desbloqueadas > vistas) {
-				timer = window.setTimeout(() => setNuevaMeta(METAS[desbloqueadas - 1]), 1300)
+			if (ganadasEnTotal > vistas) {
+				timer = window.setTimeout(() => setNuevaMeta(METAS[(ganadasEnTotal - 1) % METAS.length]), 1300)
 			}
-			localStorage.setItem(STORAGE_KEY, String(desbloqueadas))
+			localStorage.setItem(STORAGE_KEY, String(ganadasEnTotal))
 		} catch {
 			/* almacenamiento no disponible: sin celebración */
 		}
@@ -67,7 +67,7 @@ export default function ProgresoCompras({ spent }: { spent: number }) {
 			cancelAnimationFrame(id)
 			clearTimeout(timer)
 		}
-	}, [desbloqueadas])
+	}, [ganadasEnTotal])
 
 	// Respaldo por si no hay animación (reducir movimiento): el aviso se va solo.
 	useEffect(() => {
@@ -75,6 +75,9 @@ export default function ProgresoCompras({ spent }: { spent: number }) {
 		const t = window.setTimeout(() => setNuevaMeta(null), 4500)
 		return () => clearTimeout(t)
 	}, [nuevaMeta])
+
+	// Los cosméticos cuentan desde siempre: solo se ven como puntos en la primera vuelta.
+	const proximoCosmetico = COSMETICS.find((c) => total < c.amount)
 
 	const R = 52
 	const C = 2 * Math.PI * R
@@ -105,35 +108,29 @@ export default function ProgresoCompras({ spent }: { spent: number }) {
 					</svg>
 					<div className={styles.gaugeText}>
 						<span className={styles.pct}>{Math.round(tramo * 100)}%</span>
-						<span className={styles.pctLabel}>{siguiente ? `hacia tu ${siguiente.label.toLowerCase()}` : 'completado'}</span>
+						<span className={styles.pctLabel}>{`hacia tu ${siguiente.label.toLowerCase()}`}</span>
 					</div>
 				</div>
 
 				<div className={styles.body}>
-					<p className={styles.kicker}>★ Tu camino Sobrao ★</p>
+					<p className={styles.kicker}>★ Tu camino Sobrao{lap ? ` · Vuelta ${lap + 1}` : ''} ★</p>
 					<p className={styles.amount}>
-						{pen(shown)} <span>/ {pen(META_FINAL)}</span>
+						{pen(shown)} <span>/ {pen(LAP_AMOUNT)}</span>
 					</p>
 					<p className={styles.headline}>
-						{siguiente ? (
-							<>
-								Te faltan <strong>{pen(siguiente.amount - spent)}</strong> para desbloquear{' '}
-								<strong className={styles.pink}>{siguiente.label}</strong>
-							</>
-						) : (
-							<>¡Desbloqueaste todas las recompensas! Eres leyenda Sobrao.</>
-						)}
+						Te faltan <strong>{pen(siguiente.amount - spent)}</strong> para desbloquear{' '}
+						<strong className={styles.pink}>{siguiente.label}</strong>
 					</p>
 
-					{/* Recorrido con las tres recompensas */}
+					{/* Recorrido con las recompensas; los puntos son cosméticos del perfil */}
 					<div className={styles.road}>
 						<div
 							className={styles.roadBar}
 							role="progressbar"
 							aria-label="Total acumulado de compras"
 							aria-valuemin={0}
-							aria-valuemax={META_FINAL}
-							aria-valuenow={Math.min(spent, META_FINAL)}
+							aria-valuemax={LAP_AMOUNT}
+							aria-valuenow={spent}
 						>
 							<div className={styles.roadFill} style={{ width: `${listo ? barra : 0}%` }}>
 								<span className={styles.shimmer} />
@@ -145,6 +142,17 @@ export default function ProgresoCompras({ spent }: { spent: number }) {
 								</span>
 							</div>
 						</div>
+						{lap === 0
+							? COSMETICS.filter((c) => !METAS.some((m) => m.amount === c.amount)).map((c) => (
+									<span
+										key={c.amount}
+										aria-hidden="true"
+										title={`${c.label} · ${pen(c.amount)}`}
+										className={`${styles.dot} ${total >= c.amount ? styles.dotDone : ''}`}
+										style={{ left: `${(c.amount / LAP_AMOUNT) * 100}%` }}
+									/>
+								))
+							: null}
 						{METAS.map((m) => {
 							const hecha = spent >= m.amount
 							const esSiguiente = m === siguiente
@@ -153,7 +161,7 @@ export default function ProgresoCompras({ spent }: { spent: number }) {
 								<div
 									key={m.amount}
 									className={`${styles.node} ${hecha ? styles.done : ''} ${esSiguiente ? styles.next : ''}`}
-									style={{ left: `${(m.amount / META_FINAL) * 100}%` }}
+									style={{ left: `${(m.amount / LAP_AMOUNT) * 100}%` }}
 								>
 									<span className={styles.nodeIcon}>
 										{hecha ? <Check className="h-4 w-4" aria-hidden="true" /> : <Icon className="h-4 w-4" aria-hidden="true" />}
@@ -168,12 +176,20 @@ export default function ProgresoCompras({ spent }: { spent: number }) {
 						})}
 					</div>
 
-					{siguiente ? (
+					{proximoCosmetico ? (
+						<p className={styles.cosmetic}>
+							Para tu perfil: <strong>{proximoCosmetico.label}</strong> a los {pen(proximoCosmetico.amount)}
+						</p>
+					) : null}
+					<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
 						<Link href="/tienda" className={styles.cta}>
 							Sumar a mi progreso
 							<ArrowRight className="h-4 w-4" aria-hidden="true" />
 						</Link>
-					) : null}
+						<Link href="/mi-perfil" className={styles.perfil}>
+							Personalizar mi perfil
+						</Link>
+					</div>
 				</div>
 			</div>
 
