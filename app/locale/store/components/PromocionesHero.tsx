@@ -103,38 +103,33 @@ function useFullBleedUnderSubnav(ref: React.RefObject<HTMLDivElement | null>) {
 		const el = ref.current
 		if (!el) return
 		const subnav = document.querySelector<HTMLElement>('nav[aria-label="Categorías de la tienda"]')
+		const header = document.querySelector<HTMLElement>('header')
+		const promoBar = document.querySelector<HTMLElement>('[data-promo-bar]')
 
 		const measure = () => {
-			// El navbar se compacta al hacer scroll (se oculta la barra de promociones):
-			// la posición vertical se toma solo con la página arriba del todo.
-			const atTop = window.scrollY <= 8
+			const width = document.documentElement.clientWidth
 			const rect = el.getBoundingClientRect()
 			// Posición natural, sin los ajustes que ya tiene aplicados.
 			const naturalTop = rect.top + window.scrollY - (parseFloat(el.style.marginTop) || 0)
 			const naturalLeft = rect.left - (parseFloat(el.style.marginLeft) || 0)
-			// El subnav es fijo: su borde inferior en la página es el de pantalla con scroll 0.
-			const subnavBottom = subnav ? subnav.offsetTop + subnav.offsetHeight : naturalTop
+			// Alto del menú con la barra de promociones abierta, aunque ahora esté cerrada o a medias.
+			const promoHeight = promoBar?.firstElementChild instanceof HTMLElement ? promoBar.firstElementChild.offsetHeight : 0
+			const menuBottom =
+				header && subnav ? header.offsetHeight - (promoBar?.offsetHeight ?? 0) + promoHeight + subnav.offsetHeight : naturalTop
 			// Se mete 1 px bajo el subnav (que está encima) para que nunca quede una
 			// línea de fondo entre ambos por redondeo de subpíxeles.
-			const up = Math.max(0, Math.ceil(naturalTop - subnavBottom) + 1)
-			setBox((prev) => ({
-				up: atTop || !prev ? up : prev.up,
-				left: Math.round(naturalLeft),
-				width: document.documentElement.clientWidth,
-			}))
+			const up = Math.max(0, Math.ceil(naturalTop - menuBottom) + 1)
+			// La barra de promociones se abre y se cierra por encima del hero sin mover la
+			// página, igual que en Tips Sobrao. Solo se recoloca si cambia el ancho o si el
+			// menú termina de compactarse al cargar (más de 2 px, para ignorar redondeos).
+			setBox((prev) => (prev?.width === width && up <= prev.up + 2 ? prev : { up, left: Math.round(naturalLeft), width }))
 		}
 
 		measure()
 		const ro = new ResizeObserver(measure)
 		ro.observe(document.documentElement)
-		if (subnav) ro.observe(subnav)
-		// El navbar publica su alto en --sobrao-navbar-height (estilo de <html>).
-		const mo = new MutationObserver(measure)
-		mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
-		return () => {
-			ro.disconnect()
-			mo.disconnect()
-		}
+		if (header) ro.observe(header)
+		return () => ro.disconnect()
 	}, [ref])
 
 	return box
