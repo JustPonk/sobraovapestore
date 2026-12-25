@@ -12,6 +12,7 @@ import { FREE_SHIPPING_FROM, SHIPPING_LIMA, SHIPPING_PROVINCE } from '@/utils/sh
 
 import { upsertCartItem } from '../cartStorage'
 import type { StoreCombo, StoreComboComponent, StoreProduct, StoreProductImage } from '../data'
+import { isMerch } from '../filters'
 import BuyBar from './BuyBar'
 import CompletePurchase from './CompletePurchase'
 
@@ -189,7 +190,7 @@ export default function ProductDetail({ product, combos, partners }: ProductDeta
 					{product.variants.length > 1 ? (
 						<fieldset className="min-w-0">
 							<legend className="mb-3 text-lg text-slate-700">
-								Sabor: <strong className="text-[#1f2a9b]">{flavor?.detail ?? flavor?.name}</strong>
+								{isMerch(product) ? 'Talla' : 'Sabor'}: <strong className="text-[#1f2a9b]">{flavor?.detail ?? flavor?.name}</strong>
 							</legend>
 							<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
 								{product.variants.map((variant) => {

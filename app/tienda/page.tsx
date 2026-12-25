@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { pageMetadata } from '@/utils/seo'
 
 import Footer from '@/app/components/footer/footer'
@@ -22,10 +23,13 @@ interface TiendaPageProps {
 
 export default async function TiendaPage({ searchParams }: TiendaPageProps) {
 	const resolvedSearchParams = await searchParams
+	// Merchandising tiene su propia tienda.
+	if (resolvedSearchParams?.filter === 'merchandising' && !resolvedSearchParams.q) redirect('/merchandising')
 
 	return (
 		<div className="min-h-screen overflow-x-clip bg-[radial-gradient(circle_at_top,rgba(143,104,255,0.16),transparent_28%),linear-gradient(180deg,#f9f8ff_0%,#f5f3ff_40%,#ffffff_100%)] text-slate-900">
-			<StoreScrollTop />
+			{/* La clave la vuelve a montar al cambiar de categoría: la lista nueva se ve desde arriba. */}
+			<StoreScrollTop key={resolvedSearchParams?.filter ?? 'tienda'} />
 			<div className="fixed inset-x-0 top-0 z-[60]">
 				<Navbar />
 			</div>

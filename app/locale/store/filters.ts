@@ -21,3 +21,8 @@ export function resolveActiveFilter(rawFilter: string | null | undefined): Store
 	const matchingFilter = storeFilters.find((filter) => filter.key === rawFilter)
 	return matchingFilter?.key ?? defaultStoreFilter
 }
+
+/** Ropa y accesorios de la marca: sus opciones son tallas, no sabores. */
+export function isMerch(product: { filterSlugs: string[] }): boolean {
+	return product.filterSlugs.some((slug) => slug === 'merchandising' || slug === 'merch')
+}
