@@ -163,7 +163,9 @@ export async function createMerchScene(canvas: HTMLCanvasElement, { reducedMotio
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
 	const logo = await loadImage('/merch/logo.png')
 
-	let quality = Math.min(window.devicePixelRatio, 1.75)
+	let quality = Math.min(window.devicePixelRatio, 2)
+	// En celular los píxeles se ven de cerca: por debajo de 1.5 el polo se nota borroso.
+	const lowest = Math.min(quality, small ? 1.5 : 0.75)
 	renderer.setPixelRatio(quality)
 	renderer.shadowMap.enabled = true
 	renderer.shadowMap.type = THREE.PCFShadowMap
@@ -555,6 +557,7 @@ export async function createMerchScene(canvas: HTMLCanvasElement, { reducedMotio
 	let pending = 0
 	let slow = 0
 	let measured = 0
+	let running = 0
 	const frame = (now: number) => {
 		const elapsed = previous ? (now - previous) / 1000 : 0
 		pending = Math.min(0.1, pending + elapsed)
@@ -565,12 +568,15 @@ export async function createMerchScene(canvas: HTMLCanvasElement, { reducedMotio
 		}
 		place()
 		renderer.render(scene, camera)
-		// Si el equipo no llega a unos 45 cuadros por segundo, baja la resolución poco a poco.
-		if (elapsed > 0 && elapsed < 0.25) {
+		// Baja la resolución solo si de verdad va lento (menos de 25 cuadros por segundo).
+		// Un iPhone en modo de bajo consumo se queda en 30 a propósito: eso no cuenta.
+		// El primer segundo y medio tampoco: la página todavía está cargando.
+		running += elapsed
+		if (running > 1.5 && elapsed > 0 && elapsed < 0.25) {
 			slow += elapsed
-			if (++measured === 24) {
-				if (slow / measured > 0.022 && quality > 0.75) {
-					quality = Math.max(0.75, quality * 0.8)
+			if (++measured === 40) {
+				if (slow / measured > 0.04 && quality > lowest) {
+					quality = Math.max(lowest, quality * 0.8)
 					renderer.setPixelRatio(quality)
 				}
 				slow = measured = 0
@@ -578,7 +584,7 @@ export async function createMerchScene(canvas: HTMLCanvasElement, { reducedMotio
 		}
 	}
 	const visibility = new IntersectionObserver(([entry]) => {
-		previous = 0
+		previous = slow = measured = running = 0
 		renderer.setAnimationLoop(entry.isIntersecting ? frame : null)
 	})
 	place()
