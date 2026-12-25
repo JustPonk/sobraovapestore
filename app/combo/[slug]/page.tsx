@@ -8,6 +8,7 @@ import Navbar from '@/app/components/navbar/navbar'
 import { getStoreComboBySlug } from '@/app/locale/store/data'
 import ComboDetail from '@/app/locale/store/components/ComboDetail'
 import StoreCategorySubnav from '@/app/locale/store/components/StoreCategorySubnav'
+import { hasPublishedTips } from '@/app/locale/tips/data'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -36,7 +37,7 @@ function comboFallback(name: string, price: number) {
 
 export default async function ComboPage({ params }: ComboPageProps) {
 	const { slug } = await params
-	const combo = await getStoreComboBySlug(slug)
+	const [combo, showTips] = await Promise.all([getStoreComboBySlug(slug), hasPublishedTips()])
 
 	if (!combo) {
 		notFound()
@@ -65,7 +66,7 @@ export default async function ComboPage({ params }: ComboPageProps) {
 			<div className="fixed inset-x-0 top-0 z-[60]">
 				<Navbar />
 			</div>
-			<StoreCategorySubnav activeFilter="tienda" />
+			<StoreCategorySubnav showTips={showTips} />
 			<script
 				type="application/ld+json"
 				dangerouslySetInnerHTML={{ __html: JSON.stringify(comboStructuredData).replace(/</g, '\\u003c') }}

@@ -23,6 +23,7 @@ interface ProductGridProps {
 	products: StoreProduct[]
 	combos: StoreCombo[]
 	activeFilter: StoreFilterKey
+	showTips: boolean
 	searchQuery?: string | null
 }
 
@@ -82,7 +83,7 @@ function getImportance(item: CatalogItem): number {
 	return item.type === 'product' ? item.data.importance : 0
 }
 
-export default function ProductGrid({ products, combos, activeFilter, searchQuery }: ProductGridProps) {
+export default function ProductGrid({ products, combos, activeFilter, showTips, searchQuery }: ProductGridProps) {
 	const activeFilterConfig = storeFilters.find((filter) => filter.key === activeFilter) ?? storeFilters[0]
 
 	const trimmedQuery = (searchQuery ?? '').trim()
@@ -114,7 +115,7 @@ export default function ProductGrid({ products, combos, activeFilter, searchQuer
 
         return (
                 <section className={`${storefrontFrameClass} space-y-7 pt-0 pb-10 sm:space-y-9 sm:pt-6 sm:pb-14`}>
-			{isSearching ? null : <StoreCategorySubnav activeFilter={activeFilter} seamless={showPromoHero} />}
+			{isSearching ? null : <StoreCategorySubnav activeFilter={activeFilter} showTips={showTips} seamless={showPromoHero} />}
 
 			{showPromoHero ? <PromocionesHero items={filteredItems} /> : null}
 

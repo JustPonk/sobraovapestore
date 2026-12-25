@@ -9,6 +9,7 @@ import { getRelatedProducts, getStoreCombos, getStoreProductBySlug } from '@/app
 import ProductDetail from '@/app/locale/store/components/ProductDetail'
 import RelatedProducts from '@/app/locale/store/components/RelatedProducts'
 import StoreCategorySubnav from '@/app/locale/store/components/StoreCategorySubnav'
+import { hasPublishedTips } from '@/app/locale/tips/data'
 
 import ProductReviews from './ProductReviews'
 
@@ -47,7 +48,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
 		notFound()
 	}
 
-	const [relatedProducts, allCombos] = await Promise.all([getRelatedProducts(product, 8), getStoreCombos()])
+	const [relatedProducts, allCombos, showTips] = await Promise.all([
+		getRelatedProducts(product, 8),
+		getStoreCombos(),
+		hasPublishedTips(),
+	])
 	// Lo que va con este producto sale de los combos que lo incluyen.
 	const ownCombos = allCombos.filter((combo) => combo.components.some((c) => c.productId === product.id))
 	const combos = ownCombos.filter((combo) => combo.hasStock)
@@ -92,7 +97,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 			<div className="fixed inset-x-0 top-0 z-[60]">
 				<Navbar />
 			</div>
-			<StoreCategorySubnav activeFilter="tienda" />
+			<StoreCategorySubnav showTips={showTips} />
 			<script
 				type="application/ld+json"
 				dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData).replace(/</g, '\\u003c') }}
