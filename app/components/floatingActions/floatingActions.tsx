@@ -5,8 +5,9 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Instagram, MessageCircleQuestion } from 'lucide-react'
 
+import { isBuying } from '@/app/components/sobradin/messages'
+import Sobradin from '@/app/components/sobradin/Sobradin'
 import { getStoredCart } from '@/app/locale/store/cartStorage'
 import { FREE_SHIPPING_FROM } from '@/utils/shipping'
 
@@ -16,8 +17,6 @@ const Assistant = dynamic(() => import('@/app/components/assistant/Assistant'), 
 const floatingButtonClass =
 	'flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-[0_16px_28px_rgba(15,16,32,0.18)] transition hover:scale-[1.04] hover:shadow-[0_22px_34px_rgba(15,16,32,0.24)] sm:h-16 sm:w-16'
 
-const WHATSAPP_NUMBER = '51960714471'
-const INSTAGRAM_URL = 'https://www.instagram.com/sobraostorepe/'
 const CART_LIQUID_FULL_AMOUNT = FREE_SHIPPING_FROM
 
 function FloatingIconButton({
@@ -41,20 +40,6 @@ function FloatingIconButton({
 				className={iconClassName ?? 'h-[30px] w-[30px] object-contain'}
 			/>
 		</button>
-	)
-}
-
-function FloatingInstagramButton() {
-	return (
-		<a
-			aria-label="Visitar Instagram de Sobrao Vape Store"
-			href={INSTAGRAM_URL}
-			target="_blank"
-			rel="noreferrer"
-			className={`${floatingButtonClass} text-[#2B1F97]`}
-		>
-			<Instagram aria-hidden="true" className="h-full w-full p-2" strokeWidth={2.4} />
-		</a>
 	)
 }
 
@@ -159,13 +144,11 @@ export default function FloatingActions() {
 	const pathname = usePathname()
 	const chatButtonRef = useRef<HTMLButtonElement>(null)
 	const [chat, setChat] = useState<'sin abrir' | 'abierto' | 'cerrado'>('sin abrir')
-	// En el pago no se distrae: ahí ya hay un enlace propio de ayuda.
-	const chatAllowed = !pathname.startsWith('/checkout')
-	const chatOpen = chat === 'abierto' && chatAllowed
-
-	const openWhatsApp = () => {
-		window.open(`https://wa.me/${WHATSAPP_NUMBER}`, '_blank', 'noopener,noreferrer')
-	}
+	// WhatsApp e Instagram están en la cabecera del chat de Sobradín.
+	const buying = isBuying(pathname)
+	const chatOpen = chat === 'abierto'
+	const [target, setTarget] = useState<HTMLElement | null>(null)
+	const [talking, setTalking] = useState(false)
 
 	const scrollToTop = () => {
 		window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -173,32 +156,12 @@ export default function FloatingActions() {
 
 	return (
 		<>
-			{/* Con el chat abierto, WhatsApp pasa a su cabecera. */}
-			<div className={`floating-action fixed bottom-5 left-3 z-[70] flex flex-col items-start gap-3 sm:bottom-7 ${chatOpen ? 'invisible' : ''} sm:left-5 md:left-6 lg:left-8 xl:left-10`}>
-				<FloatingIconButton
-					label="Chatear por WhatsApp"
-					src="/icons/whatsapp.svg"
-					onClick={openWhatsApp}
-					iconClassName="h-full w-full"
-				/>
-				{chatAllowed ? (
-					<button
-						ref={chatButtonRef}
-						type="button"
-						onClick={() => setChat('abierto')}
-						aria-label="¿Te ayudo? Abrir el chat"
-						aria-expanded={chatOpen}
-						className="flex h-14 min-w-14 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#2b1f97] text-[1rem]! font-bold! text-white! shadow-[0_16px_28px_rgba(15,16,32,0.24)] ring-2 ring-white transition hover:bg-[#0e0c33] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2b1f97] sm:h-16 sm:min-w-16 lg:px-5"
-					>
-						<MessageCircleQuestion aria-hidden="true" className="h-7 w-7" />
-						<span className="hidden lg:inline">¿Te ayudo?</span>
-					</button>
-				) : null}
-			</div>
-
+			<Sobradin chatOpen={chatOpen} target={target} talking={talking} buttonRef={chatButtonRef} onOpen={() => setChat('abierto')} />
 			{chat === 'sin abrir' ? null : (
 				<Assistant
 					open={chatOpen}
+					onTarget={setTarget}
+					onTalk={setTalking}
 					onClose={() => {
 						setChat('cerrado')
 						// El botón tarda 0.3 s en volver a verse; antes no puede recibir el foco.
@@ -207,14 +170,8 @@ export default function FloatingActions() {
 				/>
 			)}
 
-			<div className="floating-action fixed bottom-5 right-3 z-[70] sm:bottom-7 sm:right-5 md:right-6 lg:hidden">
-				<FloatingInstagramButton />
-			</div>
-
-			<div className="floating-action fixed bottom-5 right-3 z-[70] hidden flex-col gap-3 sm:bottom-7 sm:right-5 md:right-6 lg:flex lg:left-auto lg:right-8 xl:right-10">
+			<div className={`floating-action fixed bottom-5 right-3 z-[70] hidden flex-col gap-3 sm:bottom-7 sm:right-5 md:right-6 lg:left-auto lg:right-8 xl:right-10 ${buying ? '' : 'lg:flex'}`}>
 				<FloatingIconButton label="Volver arriba" src="/icons/arrow-up.svg" onClick={scrollToTop} />
-				{/* TODO: confirmar función real del botón inferior derecho del mockup. */}
-				<FloatingInstagramButton />
 			</div>
 		</>
 	)

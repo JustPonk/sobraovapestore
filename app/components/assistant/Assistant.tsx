@@ -2,19 +2,22 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, RotateCcw, X } from 'lucide-react'
+import { ChevronRight, Instagram, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 
+import { CHAT_ID } from '@/app/components/sobradin/Sobradin'
 import { openChoices, QUESTIONS, recommend, requestMessage, type Answers, type AssistantOption } from '@/utils/assistant'
 import { formatPEN } from '@/utils/format'
 import { splitFlavor } from '@/utils/productFacts'
 
 import { reveal, travel } from './guide'
+import { FORM_READY, missingField, paySteps, PURCHASE_INTRO, purchaseStage, reviewSteps, type PurchaseStage } from './purchase'
 import { buyingSteps, FAQ, NICOTINE_NOTICE, productHref, storeSteps, WHATSAPP_DEFAULT, type Destination, type TourStep } from './script'
 import Spotlight from './Spotlight'
 import styles from './assistant.module.css'
 
 const WHATSAPP_NUMBER = '51960714471'
+const INSTAGRAM_URL = 'https://www.instagram.com/sobraostorepe/'
 const whatsapp = (message: string) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 
 /** Ritmo de escritura: una pausa con puntos y luego palabra por palabra. */
@@ -89,7 +92,18 @@ function OptionCard({ option, disabled, onPick }: { option: AssistantOption; dis
  * Chat de ayuda con respuestas por botones. Usa solo el catálogo y los textos
  * de la web, y puede llevar a la persona por las páginas mientras conversa.
  */
-export default function Assistant({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function Assistant({
+	open,
+	onClose,
+	onTarget,
+	onTalk,
+}: {
+	open: boolean
+	onClose: () => void
+	/** Avisa a Sobradín qué se está señalando y cuándo habla. */
+	onTarget: (element: HTMLElement | null) => void
+	onTalk: (talking: boolean) => void
+}) {
 	const router = useRouter()
 	const panelRef = useRef<HTMLElement>(null)
 	const logRef = useRef<HTMLDivElement>(null)
@@ -97,6 +111,8 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 	const nextId = useRef(0)
 	/** Cada respuesta abre un turno nuevo: lo que quedaba pendiente del anterior se descarta. */
 	const turn = useRef(0)
+	/** Paso de la compra del que ya se habló. */
+	const stage = useRef<PurchaseStage | null>(null)
 	const catalog = useRef<Promise<AssistantOption[]> | null>(null)
 
 	const [messages, setMessages] = useState<Message[]>([])
@@ -131,7 +147,9 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 			if (id !== turn.current) return
 			setTyping(false)
 			add({ from: 'bot', ...message })
+			onTalk(true)
 			await pause(isCalm() ? 150 : message.text.split(' ').length * WORD_MS + 250)
+			onTalk(false)
 			if (id !== turn.current) return
 		}
 		setReplies(next)
@@ -166,7 +184,12 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 
 	const talk: Reply = { label: 'Hablar con una persona', whatsapp: WHATSAPP_DEFAULT }
 
-	const menu = (): Reply[] => [
+	// Durante la compra no se ofrece nada que saque a la persona de ella.
+	const menu = (): Reply[] => purchaseStage() ? [
+		{ label: 'Ayúdame con este paso', run: () => void helpPurchase() },
+		{ label: 'Envíos y pagos', run: () => void askFaq() },
+		talk,
+	] : [
 		{ label: 'Ayúdame a elegir', run: () => void choose({}) },
 		{ label: 'Enséñame a comprar', run: () => void startTour() },
 		{ label: '¿Dónde está mi pedido?', run: () => void askOrder() },
@@ -182,7 +205,51 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 		},
 	}
 
+	/** Ayuda según el paso de la compra: datos, revisión o pago. */
+	const helpPurchase = () => {
+		const now = purchaseStage()
+		if (now === 'revisar') return showStep(reviewSteps, 0, [more, talk])
+		if (now === 'pagar') return showStep(paySteps, 0, [more, talk])
+		return fillNext()
+	}
+
+	/** Señala el siguiente dato vacío y avanza solo cuando la persona lo completa. */
+	const fillNext = async (previous?: string): Promise<void> => {
+		const id = turn.current
+		const missing = missingField()
+		if (!missing) return guide(FORM_READY, FORM_READY.text, [more, talk])
+		const { name, element, step } = missing
+		const advance = () => {
+			// Al salir del campo la página ya tiene el dato nuevo.
+			window.setTimeout(() => {
+				if (id !== turn.current) return
+				turn.current++
+				setReplies([])
+				setMarked(null)
+				void fillNext(name)
+			}, 150)
+		}
+		element.addEventListener('change', advance, { once: true })
+		await guide(step, name === previous ? `Ese dato todavía no está completo. ${step.text}` : step.text, [
+			{ label: 'Listo, sigamos', main: true, run: () => void fillNext(name) },
+			{ label: 'Terminar', run: more.run },
+		])
+	}
+
+	const greetPurchase = (now: PurchaseStage, first: boolean) => {
+		const { text, label } = PURCHASE_INTRO[now]
+		stage.current = now
+		setGuiding(false)
+		setHelp(now === 'pagar' ? 'Hola, necesito ayuda para pagar mi pedido.' : 'Hola, necesito ayuda para terminar mi compra.')
+		return say(
+			[...(first ? ['¡Hola! Soy Sobradín, el asistente automático de Sobrao.'] : []), text],
+			[{ label, main: true, run: () => void helpPurchase() }, ...menu().slice(1)]
+		)
+	}
+
 	const greet = () => {
+		const buying = purchaseStage()
+		if (buying) return greetPurchase(buying, true)
 		const { pathname, search } = window.location
 		const onProduct = pathname.startsWith('/producto/')
 		const onPromos = search.includes('filter=promociones')
@@ -194,7 +261,7 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 		const rest = menu().filter(({ label }) => !(onProduct && label === 'Enséñame a comprar') && !(onPromos && label === 'Ayúdame a elegir'))
 		return say(
 			[
-				'¡Hola! Soy el asistente automático de Sobrao.',
+				'¡Hola! Soy Sobradín, el asistente automático de Sobrao.',
 				onProduct ? '¿Te explico cómo comprar este producto?' : onPromos ? '¿Te ayudo a elegir uno según lo que te gusta?' : '¿Te llevo a ver las promociones? También puedo ayudarte con esto:',
 			],
 			[suggestion, ...rest]
@@ -202,7 +269,7 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 	}
 
 	const showPromos = () =>
-		guide({ href: '/tienda?filter=promociones' }, 'Aquí están las promociones. Mira con calma; el chat se queda contigo. ¿Quieres que te ayude a elegir?', [
+		guide({ href: '/tienda?filter=promociones' }, 'Aquí están las promociones. Mira con calma, me quedo contigo. ¿Quieres que te ayude a elegir?', [
 			{ label: 'Sí, ayúdame', main: true, run: () => void choose({}) },
 			{ label: 'Enséñame a comprar', run: () => void startTour() },
 			more,
@@ -278,16 +345,16 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 		await showStep(storeSteps(example), 0)
 	}
 
-	const showStep = (steps: TourStep[], index: number): Promise<void> => {
+	const showStep = (steps: TourStep[], index: number, ending?: Reply[]): Promise<void> => {
 		const { text, ...to } = steps[index]
 		const last = index === steps.length - 1
 		return guide(
 			to,
 			`${index + 1} de ${steps.length}. ${text}`,
 			last
-				? [{ label: 'Ayúdame a elegir', main: true, run: () => void choose({}) }, more]
+				? (ending ?? [{ label: 'Ayúdame a elegir', main: true, run: () => void choose({}) }, more])
 				: [
-						{ label: 'Siguiente', main: true, run: () => void showStep(steps, index + 1) },
+						{ label: 'Siguiente', main: true, run: () => void showStep(steps, index + 1, ending) },
 						{ label: 'Terminar', run: more.run },
 					]
 		)
@@ -327,9 +394,9 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 					label: question,
 					run: () =>
 						void say(
-							[answer, '¿Te llevo a leer el detalle?'],
+							purchaseStage() ? [answer] : [answer, '¿Te llevo a leer el detalle?'],
 							[
-								{ label: 'Sí, llévame', main: true, run: () => void guide(to, 'Aquí está todo el detalle.', [{ label: 'Otra pregunta de envíos y pagos', run: () => void askFaq() }, more]) },
+								...(purchaseStage() ? [] : [{ label: 'Sí, llévame', main: true, run: () => void guide(to, 'Aquí está todo el detalle.', [{ label: 'Otra pregunta de envíos y pagos', run: () => void askFaq() }, more]) }]),
 								{ label: 'Otra pregunta de envíos y pagos', run: () => void askFaq() },
 								more,
 							]
@@ -361,6 +428,24 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 		if (open) panelRef.current?.focus({ preventScroll: true })
 	}, [open])
 
+	// Al pasar a otro paso de la compra, la ayuda cambia con él.
+	useEffect(() => {
+		if (!open) return
+		const check = () => {
+			const now = purchaseStage()
+			if (now === stage.current) return
+			stage.current = now
+			if (!now || !nextId.current) return
+			turn.current++
+			setReplies([])
+			setMarked(null)
+			void greetPurchase(now, false)
+		}
+		const timer = window.setInterval(check, 500)
+		return () => window.clearInterval(timer)
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [open])
+
 	// Siempre a la vista lo último que se escribió.
 	useEffect(() => {
 		const log = logRef.current
@@ -370,6 +455,8 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 		observer.observe(log)
 		return () => observer.disconnect()
 	}, [])
+
+	useEffect(() => onTarget(marked), [marked, onTarget])
 
 	const close = () => {
 		setMarked(null)
@@ -385,9 +472,10 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 			{open && marked ? <Spotlight element={marked} /> : null}
 			<section
 				ref={panelRef}
+				id={CHAT_ID}
 				tabIndex={-1}
 				hidden={!open}
-				aria-label="Chat de ayuda"
+				aria-label="Chat con Sobradín"
 				onWheel={keepInside}
 				onTouchStart={keepInside}
 				onKeyDown={(event) => {
@@ -397,10 +485,10 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 				data-guiding={guiding || undefined}
 				className={`${styles.panel} fixed z-[75] flex-col overflow-hidden rounded-3xl bg-[#f8f7ff] text-[#0e0c33] shadow-[0_20px_60px_rgba(11,7,52,0.4)] outline-none ring-1 ring-[#0e0c33]/15`}
 			>
-				<header className="flex shrink-0 items-center gap-1 bg-[#0e0c33] py-2 pl-4 pr-2 text-white">
+				<header className="flex shrink-0 items-center bg-[#0e0c33] py-2 pl-4 pr-2 text-white">
 					<div className="min-w-0 flex-1">
-						<h2 className="text-[1.4rem] uppercase leading-none text-white">Asistente Sobrao</h2>
-						<p className="mt-1 text-[0.78rem] leading-none text-[#d3ceff]">Respuestas automáticas</p>
+						<h2 className="text-[1.4rem] uppercase leading-none text-white">Sobradín</h2>
+						<p className="mt-1 text-[0.78rem] leading-none text-[#d3ceff]">Asistente automático</p>
 					</div>
 					<a
 						href={whatsapp(help)}
@@ -411,6 +499,11 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
 						className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
 					>
 						<Image src="/icons/whatsapp.svg" alt="" width={32} height={32} className="h-8 w-8" />
+					</a>
+					<a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="Instagram de Sobrao" title="Instagram de Sobrao" className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
+						<span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#2b1f97]">
+							<Instagram aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />
+						</span>
 					</a>
 					<button type="button" onClick={restart} aria-label="Empezar de nuevo" title="Empezar de nuevo" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white! transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
 						<RotateCcw aria-hidden="true" className="h-5 w-5" />
