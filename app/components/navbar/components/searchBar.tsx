@@ -102,6 +102,7 @@ export function SearchBarTrigger({ isOpen, onToggle, className = '' }: SearchBar
 			variant="default"
 			type="button"
 			aria-label="Buscar"
+			data-tour="buscar"
 			aria-expanded={isOpen}
 			onClick={onToggle}
 			className={`${searchBarStyles.mobileTrigger} ${className}`.trim()}
@@ -130,7 +131,7 @@ export default function SearchBar({
 
 	const field = (
 		<div className="relative">
-			<div className={searchBarStyles.field} style={fieldWidth ? { width: fieldWidth } : undefined}>
+			<div data-tour="buscar" className={searchBarStyles.field} style={fieldWidth ? { width: fieldWidth } : undefined}>
 				<input
 					ref={inputRef}
 					type="text"

@@ -16,9 +16,11 @@ const HOVER_ROTATE_MS = 1200
 
 interface ProductCardProps {
 	product: StoreProduct
+	/** Sabor que se muestra fijo: el que coincidió con una búsqueda. */
+	variantId?: string
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, variantId }: ProductCardProps) {
 	const router = useRouter()
 	const [isAdded, setIsAdded] = useState(false)
 	const [activeIdx, setActiveIdx] = useState(0)
@@ -28,11 +30,12 @@ export default function ProductCard({ product }: ProductCardProps) {
 	const allVariants = product.variants?.length ? product.variants : product.variant ? [product.variant] : []
 	const inStock = allVariants.filter((v) => v.stockAvailable > 0)
 	// Solo rota por sabores que se pueden comprar; si no queda ninguno, muestra todos.
-	const variants = inStock.length ? inStock : allVariants
+	const pinned = allVariants.find((v) => v.id === variantId)
+	const variants = pinned ? [pinned] : inStock.length ? inStock : allVariants
 	const safeActiveIdx = Math.max(0, Math.min(activeIdx, Math.max(0, variants.length - 1)))
 	const activeVariant: StoreVariantSummary | null = variants[safeActiveIdx] ?? product.variant
 
-	const isOutOfStock = !inStock.length
+	const isOutOfStock = pinned ? pinned.stockAvailable <= 0 : !inStock.length
 
 	const { src: imageSrc, alt: imageAlt } = getVariantFallbackImage(activeVariant, product.imageSrc)
 	const displayPrice = activeVariant?.displayPrice ?? product.variant?.displayPrice ?? 0
@@ -94,7 +97,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
 	return (
 		<StoreCard
-			href={`/producto/${encodeURIComponent(product.slug)}`}
+			href={`/producto/${encodeURIComponent(product.slug)}${pinned ? `?sabor=${pinned.id}` : ''}`}
 			name={[product.brandName, product.name].filter(Boolean).join(' ')}
 			imageSrc={imageSrc}
 			imageAlt={imageAlt || product.name}

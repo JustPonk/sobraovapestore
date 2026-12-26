@@ -18,6 +18,7 @@ export const revalidate = 0
 
 interface ProductPageProps {
 	params: Promise<{ slug: string }>
+	searchParams: Promise<{ sabor?: string | string[] }>
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
@@ -40,8 +41,10 @@ function productFallback(fullName: string, price?: number) {
 	return `Compra ${fullName} original${price ? ` a S/ ${price.toFixed(2)}` : ''} en Sobrao Vape Store. Envíos a Lima y todo el Perú. Solo mayores de 18 años.`
 }
 
-export default async function ProductPage({ params }: ProductPageProps) {
+export default async function ProductPage({ params, searchParams }: ProductPageProps) {
 	const { slug } = await params
+	const { sabor } = await searchParams
+	const flavorId = typeof sabor === 'string' ? sabor : undefined
 	const product = await getStoreProductBySlug(slug)
 
 	if (!product) {
@@ -105,7 +108,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
 			<main className="pt-36 sm:pt-32">
 				<section className="w-full bg-[url('/BGContent.png')] bg-cover bg-center bg-no-repeat">
-					<ProductDetail key={product.id} product={product} combos={combos} partners={partners} />
+					<ProductDetail
+						key={`${product.id}-${flavorId ?? ''}`}
+						product={product}
+						combos={combos}
+						partners={partners}
+						initialVariantId={flavorId}
+					/>
 				</section>
 
 				<ProductReviews productId={product.id} rating={product.rating} count={product.reviewCount} />

@@ -2,8 +2,11 @@
 
 import { useMemo } from 'react'
 
+import { searchCatalog } from '@/utils/smartSearch'
+
 import type { StoreFilterKey, StoreProduct, StoreCombo } from '../data'
 import { storeFilters } from '../filters'
+import { comboSearchDoc, matchedVariant, productSearchDoc } from '../searchDoc'
 import {
 	storefrontFrameClass,
 	storefrontSectionEyebrowClass,
@@ -16,7 +19,8 @@ import PromocionesHero from './PromocionesHero'
 import StoreCategorySubnav from './StoreCategorySubnav'
 
 type CatalogItem =
-	| { type: 'product'; data: StoreProduct }
+	/** `variantId`: el sabor que coincidió con la búsqueda. */
+	| { type: 'product'; data: StoreProduct; variantId?: string }
 	| { type: 'combo'; data: StoreCombo }
 
 interface ProductGridProps {
@@ -25,34 +29,6 @@ interface ProductGridProps {
 	activeFilter: StoreFilterKey
 	showTips: boolean
 	searchQuery?: string | null
-}
-
-function normalizeText(value: string | null | undefined): string {
-	return (value ?? '')
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.toLowerCase()
-		.trim()
-}
-
-function matchQuery(item: CatalogItem, query: string): boolean {
-	const target = normalizeText(query)
-	if (!target) return false
-
-	if (item.type === 'product') {
-		const product = item.data
-		const haystack = [
-			product.name,
-			product.brandName,
-			product.categoryName,
-			...product.tagNames,
-		]
-		return haystack.some((value) => normalizeText(value).includes(target))
-	}
-
-	const combo = item.data
-	const haystack = [combo.name, combo.brandName, combo.categoryName]
-	return haystack.some((value) => normalizeText(value).includes(target))
 }
 
 function matchFilter(item: CatalogItem, activeFilter: StoreFilterKey, matchers: string[]): boolean {
@@ -95,7 +71,11 @@ export default function ProductGrid({ products, combos, activeFilter, showTips, 
 			...combos.map<CatalogItem>((combo) => ({ type: 'combo', data: combo })),
 		]
 		if (isSearching) {
-			return allItems.filter((item) => matchQuery(item, trimmedQuery))
+			return searchCatalog(allItems, trimmedQuery, (item) =>
+				item.type === 'product' ? productSearchDoc(item.data) : comboSearchDoc(item.data)
+			).map(({ item, flavor }) =>
+				item.type === 'product' ? { ...item, variantId: matchedVariant(item.data, flavor)?.id } : item
+			)
 		}
 		const filtered = allItems.filter((item) =>
 			matchFilter(item, activeFilter, activeFilterConfig.matchers)
@@ -135,7 +115,7 @@ export default function ProductGrid({ products, combos, activeFilter, showTips, 
 					{filteredItems.map((item) => (
 						<div key={`${item.type}-${item.data.id}`} className="w-full max-w-[24rem]">
 							{item.type === 'product' ? (
-								<ProductCard product={item.data} />
+								<ProductCard product={item.data} variantId={item.variantId} />
 							) : (
 								<ComboCard combo={item.data} />
 							)}

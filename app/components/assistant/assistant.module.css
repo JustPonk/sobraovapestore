@@ -1,0 +1,95 @@
+/* Chat de ayuda: no bloquea la página. Se encoge mientras pasea por ella. */
+.panel {
+	display: flex;
+	inset: auto 0.75rem 0.75rem;
+	height: min(32rem, 66dvh);
+	transition: height 0.3s ease, bottom 0.3s ease;
+}
+.panel[hidden] {
+	display: none;
+}
+.panel[data-guiding] {
+	height: min(17.5rem, 44dvh);
+}
+@media (min-width: 640px) {
+	.panel {
+		inset: auto auto 1.75rem 1.25rem;
+		width: 24rem;
+		height: min(36rem, 100dvh - 9rem);
+	}
+	.panel[data-guiding] {
+		height: min(21rem, 100dvh - 9rem);
+	}
+}
+@media (min-width: 1024px) {
+	.panel {
+		left: 2rem;
+	}
+}
+@media (max-width: 1023px) {
+	:global(html[data-buy-bar]) .panel {
+		bottom: calc(5.5rem + env(safe-area-inset-bottom));
+	}
+}
+.message {
+	animation: in 0.25s ease-out;
+}
+@keyframes in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+.typing i {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #2b1f97;
+	animation: dot 1.1s ease-in-out infinite;
+}
+.typing i:nth-of-type(2) {
+	animation-delay: 0.15s;
+}
+.typing i:nth-of-type(3) {
+	animation-delay: 0.3s;
+}
+@keyframes dot {
+	0%, 60%, 100% {
+		opacity: 0.35;
+		transform: none;
+	}
+	30% {
+		opacity: 1;
+		transform: translateY(-4px);
+	}
+}
+.spotlight {
+	border: 3px solid #ff4f79;
+	transition: opacity 0.25s ease;
+}
+.spotlight::after {
+	content: '';
+	position: absolute;
+	inset: -3px;
+	border: 3px solid #ff4f79;
+	border-radius: inherit;
+	animation: ring 1.6s ease-out infinite;
+}
+@keyframes ring {
+	from {
+		opacity: 0.8;
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.04);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.panel,
+	.message,
+	.typing i,
+	.spotlight::after {
+		animation: none;
+		transition: none;
+	}
+}

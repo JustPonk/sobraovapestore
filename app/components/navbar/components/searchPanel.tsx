@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import type { SitePage } from '@/utils/smartSearch'
 import { ArrowRight, Clock, Loader2, Search, X } from 'lucide-react'
 
 export interface SearchItem {
@@ -11,6 +12,10 @@ export interface SearchItem {
 	slug: string
 	imageSrc: string
 	price: number
+	/** Sabor que coincidió con lo escrito. */
+	flavor?: string | null
+	variantId?: string | null
+	inStock?: boolean
 }
 
 const RECENT_STORAGE_KEY = 'sobrao:recent-products'
@@ -105,8 +110,12 @@ function ResultRow({
 					<span className="block truncate text-[0.78rem] font-bold uppercase tracking-[0.04em] text-[#2B1F97]">
 						{item.name}
 					</span>
-					<span className="block text-[0.7rem] font-semibold text-[#2B1F97]/55">
+					{item.flavor ? (
+						<span className="block truncate text-[0.72rem] font-semibold text-[#2B1F97]/80">{item.flavor}</span>
+					) : null}
+					<span className="block text-[0.7rem] font-semibold text-[#2B1F97]/70">
 						S/ {item.price.toFixed(2)}
+						{item.inStock === false ? ' · Sin stock' : ''}
 					</span>
 				</span>
 			</button>
@@ -134,6 +143,7 @@ interface SearchPanelProps {
 export default function SearchPanel({ mode, query, submitRef, onClose }: SearchPanelProps) {
 	const router = useRouter()
 	const [results, setResults] = useState<SearchItem[]>([])
+	const [pages, setPages] = useState<SitePage[]>([])
 	const [loading, setLoading] = useState(false)
 	const [recent, setRecent] = useState<SearchItem[]>([])
 
@@ -158,13 +168,16 @@ export default function SearchPanel({ mode, query, submitRef, onClose }: SearchP
 					{ signal: controller.signal }
 				)
 				const payload = (await response.json().catch(() => null)) as
-					| { items?: unknown }
+					| { items?: unknown; pages?: SitePage[] }
 					| null
 				if (cancelled) return
 				const items = Array.isArray(payload?.items) ? payload.items.filter(isSearchItem) : []
 				setResults(items)
+				setPages(payload?.pages ?? [])
 			} catch {
-				if (!cancelled) setResults([])
+				if (cancelled) return
+				setResults([])
+				setPages([])
 			} finally {
 				if (!cancelled) setLoading(false)
 			}
@@ -178,10 +191,16 @@ export default function SearchPanel({ mode, query, submitRef, onClose }: SearchP
 	}, [term])
 
 	const goToItem = (item: SearchItem) => {
-		recordRecentProduct(item)
+		// En recientes se guarda el producto, no si había stock ese día.
+		recordRecentProduct({ ...item, inStock: undefined })
 		setRecent(readRecentProducts())
 		onClose?.()
-		router.push(`/producto/${item.slug}`)
+		router.push(`/producto/${item.slug}${item.variantId ? `?sabor=${item.variantId}` : ''}`)
+	}
+
+	const goToPage = (page: SitePage) => {
+		onClose?.()
+		router.push(page.href)
 	}
 
 	const goToAll = () => {
@@ -195,12 +214,13 @@ export default function SearchPanel({ mode, query, submitRef, onClose }: SearchP
 		setRecent(next)
 	}
 
-	// Enter: abre el primer resultado; si no hay coincidencias va a la tienda
+	// Enter: abre el primer producto o, si no hay, la primera página; si no va a la tienda
 	// con la búsqueda aplicada.
 	useEffect(() => {
 		submitRef.current = () => {
 			const first = results[0]
 			if (first) goToItem(first)
+			else if (pages[0]) goToPage(pages[0])
 			else if (term) goToAll()
 		}
 		return () => {
@@ -237,7 +257,28 @@ export default function SearchPanel({ mode, query, submitRef, onClose }: SearchP
 						label="Sugerencias"
 						icon={<Search className="h-3 w-3" strokeWidth={3} />}
 					/>
-					{suggestionList}
+					{!loading && pages.length ? (
+						<ul>
+							{pages.map((page) => (
+								<li key={page.title}>
+									<button
+										type="button"
+										onClick={() => goToPage(page)}
+										className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-[#2B1F97]/5"
+									>
+										<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#dcd5ff] text-[#2B1F97]">
+											<ArrowRight className="h-4 w-4" />
+										</span>
+										<span className="min-w-0 flex-1">
+											<span className="block truncate text-[0.78rem] font-bold text-[#2B1F97]">{page.title}</span>
+											<span className="block truncate text-[0.7rem] font-semibold text-[#2B1F97]/70">{page.detail}</span>
+										</span>
+									</button>
+								</li>
+							))}
+						</ul>
+					) : null}
+					{loading || results.length || !pages.length ? suggestionList : null}
 
 					<button
 						type="button"

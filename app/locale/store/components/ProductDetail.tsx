@@ -26,6 +26,8 @@ interface ProductDetailProps {
 	combos: StoreCombo[]
 	/** Productos con los que se usa (por ejemplo, la batería de un pod). */
 	partners: StoreComboComponent[]
+	/** Sabor con el que se abre la ficha (llega de una búsqueda). */
+	initialVariantId?: string
 }
 
 function SectionTitle({ label }: { label: string }) {
@@ -37,9 +39,10 @@ function SectionTitle({ label }: { label: string }) {
 	)
 }
 
-export default function ProductDetail({ product, combos, partners }: ProductDetailProps) {
+export default function ProductDetail({ product, combos, partners, initialVariantId }: ProductDetailProps) {
 	const router = useRouter()
 	const [variantId, setVariantId] = useState(() => {
+		if (product.variants.some((v) => v.id === initialVariantId)) return initialVariantId
 		const inStock = product.variants.find((v) => v.stockAvailable > 0)
 		const initial = (product.variant?.stockAvailable ?? 0) > 0 ? product.variant : (inStock ?? product.variant)
 		return initial?.id ?? ''
@@ -188,7 +191,7 @@ export default function ProductDetail({ product, combos, partners }: ProductDeta
 
 					{/* SABOR */}
 					{product.variants.length > 1 ? (
-						<fieldset className="min-w-0">
+						<fieldset data-tour="sabores" className="min-w-0">
 							<legend className="mb-3 text-lg text-slate-700">
 								{isMerch(product) ? 'Talla' : 'Sabor'}: <strong className="text-[#1f2a9b]">{flavor?.detail ?? flavor?.name}</strong>
 							</legend>
@@ -228,7 +231,7 @@ export default function ProductDetail({ product, combos, partners }: ProductDeta
 					) : null}
 
 					{/* COMPRA */}
-					<div ref={buyRef} className="space-y-3">
+					<div ref={buyRef} data-tour="comprar" className="space-y-3">
 						<div className="flex items-stretch overflow-hidden rounded-2xl border border-[#1f2a9b]/20 bg-white">
 							<button
 								type="button"

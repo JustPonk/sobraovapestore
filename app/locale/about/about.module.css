@@ -1,0 +1,164 @@
+/* Textos que entran con golpe */
+.word {
+	display: inline-block;
+	transform-origin: 0 100%;
+	transform: translateY(55%) rotate(7deg) scale(1.18);
+	opacity: 0;
+	transition:
+		transform 0.7s cubic-bezier(0.2, 1.5, 0.35, 1),
+		opacity 0.18s linear;
+}
+.after {
+	transform: translateY(24px);
+	opacity: 0;
+	transition:
+		transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1),
+		opacity 0.4s linear;
+}
+.scene[data-on] .word {
+	transform: none;
+	opacity: 1;
+	transition-delay: calc(0.12s + var(--i) * 0.09s);
+}
+.scene[data-on] .after {
+	transform: none;
+	opacity: 1;
+	transition-delay: 0.42s;
+}
+
+/* Etiquetas del sistema: se encienden cuando pasa el pedido */
+.pill {
+	background: #dedcff;
+	color: #1f2a9b;
+	transition:
+		background-color 0.25s,
+		color 0.25s;
+}
+[data-on] > .pill {
+	background: #ff4f79;
+	color: #0e0c33;
+}
+.route {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	fill: none;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.route path:first-child {
+	stroke: rgb(222 220 255 / 0.35);
+	stroke-width: 2;
+	stroke-dasharray: 2 8;
+}
+.route path:nth-child(2) {
+	stroke: #ff4f79;
+	stroke-width: 3;
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+}
+.route circle {
+	fill: #fff;
+	stroke: #ff4f79;
+	stroke-width: 4;
+}
+
+/* «Hablamos claro»: lo que ves al comprar sale de la «S» */
+.chip {
+	position: absolute;
+	padding: 0.6rem 1.1rem;
+	border-radius: 999px;
+	font-weight: 700;
+	white-space: nowrap;
+	background: #fff;
+	color: #1f2a9b;
+	box-shadow: 0 10px 30px rgb(14 12 51 / 0.28);
+	opacity: 0;
+	transform: translate(var(--x), var(--y)) scale(0.2);
+	transition:
+		transform 0.35s ease-in,
+		opacity 0.2s linear;
+}
+.chips[data-on] .chip {
+	opacity: 1;
+	transform: rotate(var(--r, 0deg));
+	transition:
+		transform 0.75s cubic-bezier(0.2, 1.45, 0.35, 1) var(--d),
+		opacity 0.15s linear var(--d);
+}
+.chip:nth-child(1) {
+	--x: 60px;
+	--y: 120px;
+	--r: -5deg;
+	--d: 0.25s;
+	left: 5%;
+	top: 13%;
+	background: #ff4f79;
+	color: #0e0c33;
+}
+.chip:nth-child(2) {
+	--x: -80px;
+	--y: 40px;
+	--r: 4deg;
+	--d: 0.4s;
+	right: 13%;
+	top: 21%;
+}
+.chip i {
+	display: inline-block;
+	width: 0.6rem;
+	height: 0.6rem;
+	margin-right: 0.5rem;
+	border-radius: 50%;
+	background: #128a4b;
+}
+.chip:nth-child(3) {
+	--x: 80px;
+	--y: -80px;
+	--d: 0.7s;
+	left: 5%;
+	top: 53%;
+	border-radius: 1.25rem 1.25rem 1.25rem 0.3rem;
+}
+.chip:nth-child(4) {
+	--x: -80px;
+	--y: -110px;
+	--d: 1.15s;
+	right: 13%;
+	top: 60%;
+	border-radius: 1.25rem 1.25rem 0.3rem 1.25rem;
+	background: #0e0c33;
+	color: #fff;
+}
+@media (min-width: 1024px) {
+	.chip {
+		font-size: 1.2rem;
+		padding: 0.8rem 1.4rem;
+	}
+	.chip:nth-child(1) {
+		left: 50%;
+		top: 21%;
+	}
+	.chip:nth-child(2) {
+		right: 8%;
+		top: 30%;
+	}
+	.chip:nth-child(3) {
+		left: 51%;
+		top: 70%;
+	}
+	.chip:nth-child(4) {
+		right: 7%;
+		top: 81%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.word,
+	.after,
+	.chip {
+		transition: none !important;
+	}
+}

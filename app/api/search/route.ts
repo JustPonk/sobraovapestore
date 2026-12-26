@@ -1,86 +1,50 @@
 import { NextResponse } from 'next/server'
 
 import { getStoreProducts } from '@/app/locale/store/data'
+import { matchedVariant, productSearchDoc } from '@/app/locale/store/searchDoc'
+import { searchCatalog, searchPages, type SearchHit } from '@/utils/smartSearch'
 
 export const dynamic = 'force-dynamic'
 
-interface SearchSuggestion {
-	id: string
-	name: string
-	slug: string
-	imageSrc: string
-	price: number
-}
+const MAX_QUERY_LENGTH = 80
 
-function normalize(value: string) {
-	return value
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.toLowerCase()
-		.trim()
+type Product = Awaited<ReturnType<typeof getStoreProducts>>[number]
+
+function toSuggestion({ item: product, flavor }: SearchHit<Product>) {
+	const variant = matchedVariant(product, flavor)
+	return {
+		id: product.id,
+		name: product.name,
+		slug: product.slug,
+		imageSrc: variant?.images[0]?.src ?? product.imageSrc,
+		price: variant?.displayPrice ?? product.variant?.displayPrice ?? 0,
+		flavor: variant?.name ?? null,
+		variantId: variant?.id ?? null,
+		inStock: variant ? variant.stockAvailable > 0 : product.variants.some((v) => v.stockAvailable > 0),
+	}
 }
 
 export async function GET(request: Request) {
 	const { searchParams } = new URL(request.url)
-	const query = (searchParams.get('q') ?? '').trim()
+	const query = (searchParams.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH)
 	const rawLimit = Number(searchParams.get('limit') ?? '3')
 	const limit = Number.isFinite(rawLimit) ? Math.min(9, Math.max(1, Math.trunc(rawLimit))) : 3
+	const pages = query ? searchPages(query) : []
 
-	let products: Awaited<ReturnType<typeof getStoreProducts>>
+	let products: Product[]
 	try {
 		products = await getStoreProducts()
 	} catch (error) {
 		console.error('[api/search] no se pudo cargar el catálogo:', error)
-		return NextResponse.json({ items: [] as SearchSuggestion[] })
+		return NextResponse.json({ items: [], pages })
 	}
-
-	const term = normalize(query)
 
 	// Sin término → sugerencias por defecto (productos con stock primero).
-	if (!term) {
-		const items: SearchSuggestion[] = [...products]
-			.sort((left, right) => {
-				if (left.hasStock !== right.hasStock) return left.hasStock ? -1 : 1
-				return left.name.localeCompare(right.name)
-			})
-			.slice(0, limit)
-			.map((product) => ({
-				id: product.id,
-				name: product.name,
-				slug: product.slug,
-				imageSrc: product.imageSrc,
-				price: product.variant?.displayPrice ?? 0,
-			}))
-		return NextResponse.json({ items })
-	}
+	const hits = query
+		? searchCatalog(products, query, productSearchDoc)
+		: [...products]
+				.sort((left, right) => Number(right.hasStock) - Number(left.hasStock) || left.name.localeCompare(right.name))
+				.map((item) => ({ item, flavor: null }))
 
-	const scored = products
-		.map((product) => {
-			const name = normalize(product.name)
-			const tags = product.tagNames.map(normalize)
-			const extras = [product.brandName ?? '', product.categoryName ?? ''].map(normalize)
-
-			let score = Number.POSITIVE_INFINITY
-			if (name.startsWith(term)) score = 0
-			else if (name.includes(term)) score = 1
-			else if (tags.some((tag) => tag.includes(term))) score = 2
-			else if (extras.some((extra) => extra.includes(term))) score = 3
-			return { product, score }
-		})
-		.filter((entry) => Number.isFinite(entry.score))
-		.sort((left, right) => {
-			if (left.score !== right.score) return left.score - right.score
-			if (left.product.hasStock !== right.product.hasStock) return left.product.hasStock ? -1 : 1
-			return left.product.name.localeCompare(right.product.name)
-		})
-
-	const items: SearchSuggestion[] = scored.slice(0, limit).map(({ product }) => ({
-		id: product.id,
-		name: product.name,
-		slug: product.slug,
-		imageSrc: product.imageSrc,
-		price: product.variant?.displayPrice ?? 0,
-	}))
-
-	return NextResponse.json({ items })
+	return NextResponse.json({ items: hits.slice(0, limit).map(toSuggestion), pages })
 }

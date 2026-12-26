@@ -163,10 +163,8 @@ export async function createMerchScene(canvas: HTMLCanvasElement, { reducedMotio
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
 	const logo = await loadImage('/merch/logo.png')
 
-	let quality = Math.min(window.devicePixelRatio, 2)
-	// En celular los píxeles se ven de cerca: por debajo de 1.5 el polo se nota borroso.
-	const lowest = Math.min(quality, small ? 1.5 : 0.75)
-	renderer.setPixelRatio(quality)
+	// Nitidez fija: bajarla sobre la marcha se nota más que perder algún cuadro.
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 	renderer.shadowMap.enabled = true
 	renderer.shadowMap.type = THREE.PCFShadowMap
 	renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -555,9 +553,6 @@ export async function createMerchScene(canvas: HTMLCanvasElement, { reducedMotio
 	// --- Bucle: se detiene cuando el perchero no está a la vista.
 	let previous = 0
 	let pending = 0
-	let slow = 0
-	let measured = 0
-	let running = 0
 	const frame = (now: number) => {
 		const elapsed = previous ? (now - previous) / 1000 : 0
 		pending = Math.min(0.1, pending + elapsed)
@@ -568,23 +563,9 @@ export async function createMerchScene(canvas: HTMLCanvasElement, { reducedMotio
 		}
 		place()
 		renderer.render(scene, camera)
-		// Baja la resolución solo si de verdad va lento (menos de 25 cuadros por segundo).
-		// Un iPhone en modo de bajo consumo se queda en 30 a propósito: eso no cuenta.
-		// El primer segundo y medio tampoco: la página todavía está cargando.
-		running += elapsed
-		if (running > 1.5 && elapsed > 0 && elapsed < 0.25) {
-			slow += elapsed
-			if (++measured === 40) {
-				if (slow / measured > 0.04 && quality > lowest) {
-					quality = Math.max(lowest, quality * 0.8)
-					renderer.setPixelRatio(quality)
-				}
-				slow = measured = 0
-			}
-		}
 	}
 	const visibility = new IntersectionObserver(([entry]) => {
-		previous = slow = measured = running = 0
+		previous = 0
 		renderer.setAnimationLoop(entry.isIntersecting ? frame : null)
 	})
 	place()
