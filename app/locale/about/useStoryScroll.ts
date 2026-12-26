@@ -2,16 +2,24 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react'
 
 const DURATION = 1900
 /** En celular la escena ocupa toda la pantalla: necesita más tiempo para apreciarse. */
-const TOUCH_DURATION = 2600
+const TOUCH_DURATION = 4000
 /** Pausa al llegar, para que entren los textos antes de poder seguir. */
 const TOUCH_HOLD = 700
 /** Recorrido del dedo que cuenta como deslizar. */
 const SWIPE = 14
+/** Tope en celular, en escenas por segundo, aunque el navegador desplace la página por su cuenta. */
+const TOUCH_SPEED = 0.35
+
+const softly = (t: number) => (1 - Math.cos(Math.PI * t)) / 2
+/** Arranca y frena suave, y en medio va a velocidad pareja: ahí es donde se ve la animación. */
+const evenly = (t: number) => (t < 0.2 ? (t * t) / 0.32 : t > 0.8 ? 1 - ((1 - t) * (1 - t)) / 0.32 : (t - 0.1) / 0.8)
 
 /**
  * Lleva la historia de escena en escena.
  * Un gesto = una escena, sea con el mouse, el teclado o el dedo. El recorrido
  * dura siempre lo mismo: deslizar más rápido no salta ni acelera la animación.
+ * En celular el navegador no desplaza la historia; si aun así lo hiciera, la
+ * animación lo sigue a su propio ritmo.
  * Pasada la última escena la página se desplaza con normalidad hasta el pie.
  */
 export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: number, onProgress: (progress: number) => void) {
@@ -34,7 +42,34 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 		let lastDelta = 0
 		let endedAt = 0
 
-		const report = () => onProgress(Math.min(total - 1, Math.max(0, position())))
+		/** Escena que se está mostrando; en celular puede ir detrás del desplazamiento. */
+		let shown = -1
+		let catching = 0
+		let lastCatch = 0
+		const goalNow = () => Math.min(total - 1, Math.max(0, position()))
+		const show = (value: number) => {
+			shown = value
+			onProgress(value)
+		}
+		const catchUp = (now: number) => {
+			const reach = (TOUCH_SPEED * Math.min(50, now - lastCatch)) / 1000
+			lastCatch = now
+			const gap = goalNow() - shown
+			show(shown + Math.sign(gap) * Math.min(Math.abs(gap), reach))
+			catching = Math.abs(goalNow() - shown) > 0.001 ? requestAnimationFrame(catchUp) : 0
+			if (!catching) endedAt = now
+		}
+		const report = () => {
+			// Al último tramo solo se le permite el desplazamiento normal hacia el pie.
+			if (touch && !still) story.style.touchAction = position() > total - 1 - 0.02 ? '' : 'pinch-zoom'
+			if (catching) return
+			const goal = goalNow()
+			if (touch && !still && target < 0 && shown >= 0 && Math.abs(goal - shown) > 0.02) {
+				lastCatch = performance.now()
+				catching = requestAnimationFrame(catchUp)
+			} else show(goal)
+		}
+		const busy = () => target >= 0 || catching > 0
 		const stop = () => {
 			cancelAnimationFrame(frame)
 			target = -1
@@ -56,7 +91,7 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 			const duration = (touch ? TOUCH_DURATION : DURATION) * Math.min(1.8, Math.max(1, Math.sqrt(Math.abs(to - from) / step())))
 			const run = (now: number) => {
 				const t = Math.min(1, (now - start) / duration)
-				const ease = (1 - Math.cos(Math.PI * t)) / 2
+				const ease = touch ? evenly(t) : softly(t)
 				window.scrollTo({ top: from + (to - from) * ease, behavior: 'instant' })
 				if (t < 1) frame = requestAnimationFrame(run)
 				else {
@@ -117,9 +152,8 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 		const onTouchMove = (event: TouchEvent) => {
 			if (gesture === 'normal' || !event.cancelable) return
 			const moved = fromY - event.touches[0].clientY
-			if (gesture === 'nueva' && target < 0 && performance.now() - endedAt > TOUCH_HOLD) {
-				if (!moved) return
-				const next = nextFrom(moved > 0 ? 1 : -1)
+			if (gesture === 'nueva' && !busy() && performance.now() - endedAt > TOUCH_HOLD) {
+				const next = moved ? nextFrom(moved > 0 ? 1 : -1) : -1
 				if (next === null) {
 					gesture = 'normal'
 					return
@@ -129,6 +163,7 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 					goToRef.current(next)
 				}
 			} else gesture = 'historia'
+			// Desde el primer movimiento, aunque sea mínimo: si no, Safari toma el control.
 			event.preventDefault()
 		}
 
@@ -144,6 +179,8 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 		}
 		return () => {
 			stop()
+			cancelAnimationFrame(catching)
+			story.style.touchAction = ''
 			root.style.scrollSnapType = ''
 			window.removeEventListener('scroll', report)
 			window.removeEventListener('resize', report)
