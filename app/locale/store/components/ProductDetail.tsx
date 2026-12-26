@@ -191,7 +191,7 @@ export default function ProductDetail({ product, combos, partners, initialVarian
 
 					{/* SABOR */}
 					{product.variants.length > 1 ? (
-						<fieldset className="min-w-0">
+						<fieldset data-tour="sabores" className="min-w-0">
 							<legend className="mb-3 text-lg text-slate-700">
 								{isMerch(product) ? 'Talla' : 'Sabor'}: <strong className="text-[#1f2a9b]">{flavor?.detail ?? flavor?.name}</strong>
 							</legend>
@@ -231,7 +231,7 @@ export default function ProductDetail({ product, combos, partners, initialVarian
 					) : null}
 
 					{/* COMPRA */}
-					<div ref={buyRef} className="space-y-3">
+					<div ref={buyRef} data-tour="comprar" className="space-y-3">
 						<div className="flex items-stretch overflow-hidden rounded-2xl border border-[#1f2a9b]/20 bg-white">
 							<button
 								type="button"

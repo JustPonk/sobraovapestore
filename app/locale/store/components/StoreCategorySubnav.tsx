@@ -206,6 +206,7 @@ export default function StoreCategorySubnav({ activeFilter, showTips, visible = 
 	return (
 		<nav
 			aria-label="Categorías de la tienda"
+			data-tour="categorias"
 			className={`fixed inset-x-0 z-[55] bg-[#0E0C33] transition-[opacity,transform] duration-300 ease-out ${
 				seamless ? '' : 'border-b border-white/15 shadow-[0_8px_18px_rgba(14,12,51,0.24)]'
 			} ${

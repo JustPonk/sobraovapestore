@@ -56,6 +56,7 @@ export default function StoreCard({
 			{discountLabel ? <PromotionBadge label={discountLabel} /> : null}
 
 			<article
+				data-tour="producto"
 				onMouseEnter={onHoverStart}
 				onMouseLeave={onHoverEnd}
 				className="group relative flex h-full w-full flex-col overflow-hidden rounded-[0.875rem] bg-[#2b1f97] text-white"
