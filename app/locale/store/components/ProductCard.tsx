@@ -29,9 +29,9 @@ export default function ProductCard({ product, variantId }: ProductCardProps) {
 
 	const allVariants = product.variants?.length ? product.variants : product.variant ? [product.variant] : []
 	const inStock = allVariants.filter((v) => v.stockAvailable > 0)
-	// Solo rota por sabores que se pueden comprar; si no queda ninguno, muestra todos.
 	const pinned = allVariants.find((v) => v.id === variantId)
-	const variants = pinned ? [pinned] : inStock.length ? inStock : allVariants
+	// Enseña todos los sabores, primero los que tienen stock.
+	const variants = pinned ? [pinned] : [...inStock, ...allVariants.filter((v) => v.stockAvailable <= 0)]
 	const safeActiveIdx = Math.max(0, Math.min(activeIdx, Math.max(0, variants.length - 1)))
 	const activeVariant: StoreVariantSummary | null = variants[safeActiveIdx] ?? product.variant
 
@@ -41,8 +41,7 @@ export default function ProductCard({ product, variantId }: ProductCardProps) {
 	const displayPrice = activeVariant?.displayPrice ?? product.variant?.displayPrice ?? 0
 	const previousPrice = product.compareAtPrice && product.compareAtPrice > displayPrice ? product.compareAtPrice : null
 
-	function startRotation() {
-		setIsHovered(true)
+	function rotate() {
 		if (variants.length <= 1) return
 		if (rotateTimerRef.current != null) return
 		rotateTimerRef.current = window.setInterval(() => {
@@ -50,21 +49,39 @@ export default function ProductCard({ product, variantId }: ProductCardProps) {
 		}, HOVER_ROTATE_MS)
 	}
 
+	function pauseRotation() {
+		if (rotateTimerRef.current == null) return
+		window.clearInterval(rotateTimerRef.current)
+		rotateTimerRef.current = null
+	}
+
+	function startRotation() {
+		setIsHovered(true)
+		rotate()
+	}
+
+	/** Lo que se compra desde la tarjeta: el sabor a la vista o, si está agotado, el primero con stock. */
+	const buyIdx = (activeVariant?.stockAvailable ?? 0) > 0 ? safeActiveIdx : 0
+
+	// Sobre los botones se detiene en un sabor que sí se puede comprar.
+	function settleOnBuyable() {
+		pauseRotation()
+		setActiveIdx(buyIdx)
+	}
+
 	function stopRotation() {
-		if (rotateTimerRef.current != null) {
-			window.clearInterval(rotateTimerRef.current)
-			rotateTimerRef.current = null
-		}
+		pauseRotation()
 		setActiveIdx(0)
 		setIsHovered(false)
 	}
 
 	useEffect(() => {
-		return () => stopRotation()
+		return () => window.clearInterval(rotateTimerRef.current ?? undefined)
 	}, [])
 
 	const handleAddToCart = () => {
-		const variantToAdd = activeVariant ?? product.variant
+		const variantToAdd = variants[buyIdx] ?? product.variant
+		settleOnBuyable()
 		if (!variantToAdd) return
 		const { src: cartImg } = getVariantFallbackImage(variantToAdd, product.imageSrc)
 
@@ -84,7 +101,7 @@ export default function ProductCard({ product, variantId }: ProductCardProps) {
 	}
 
 	const handleBuyNow = () => {
-		const variantToAdd = activeVariant ?? product.variant
+		const variantToAdd = variants[buyIdx] ?? product.variant
 		if (!variantToAdd) return
 		handleAddToCart()
 		router.push(`/carrito?buyNow=${variantToAdd.id}`)
@@ -93,7 +110,10 @@ export default function ProductCard({ product, variantId }: ProductCardProps) {
 	if (!allVariants.length) return null
 
 	// Al pasar el mouse la foto cambia de sabor: el texto dice cuál se está viendo.
-	const note = variants.length > 1 && !isHovered ? `${variants.length} ${isMerch(product) ? 'tallas' : 'sabores'}` : (activeVariant?.name ?? null)
+	const some = inStock.length > 0 && inStock.length < variants.length
+	const count = `${variants.length} ${isMerch(product) ? 'tallas' : 'sabores'}${some ? `, ${inStock.length} con stock` : ''}`
+	const soldOutNow = !isOutOfStock && (activeVariant?.stockAvailable ?? 0) <= 0
+	const note = variants.length > 1 && !isHovered ? count : activeVariant?.name ? `${soldOutNow ? 'Agotado: ' : ''}${activeVariant.name}` : null
 
 	return (
 		<StoreCard
@@ -112,6 +132,8 @@ export default function ProductCard({ product, variantId }: ProductCardProps) {
 			onAddToCart={handleAddToCart}
 			onHoverStart={startRotation}
 			onHoverEnd={stopRotation}
+			onActionsEnter={settleOnBuyable}
+			onActionsLeave={() => isHovered && rotate()}
 		/>
 	)
 }

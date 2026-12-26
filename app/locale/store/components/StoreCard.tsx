@@ -27,6 +27,9 @@ export interface StoreCardProps {
 	onAddToCart: () => void
 	onHoverStart?: () => void
 	onHoverEnd?: () => void
+	/** El puntero o el teclado llega a los botones de compra, o sale de ellos. */
+	onActionsEnter?: () => void
+	onActionsLeave?: () => void
 }
 
 const TAG = 'inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-bold leading-none sm:px-2 sm:text-[0.8rem]'
@@ -50,6 +53,8 @@ export default function StoreCard({
 	onAddToCart,
 	onHoverStart,
 	onHoverEnd,
+	onActionsEnter,
+	onActionsLeave,
 }: StoreCardProps) {
 	return (
 		<div className="relative h-full w-full">
@@ -108,7 +113,7 @@ export default function StoreCard({
 						<p className="mt-1 truncate text-xs leading-normal text-[#d3ceff] sm:text-sm">{note}</p>
 					) : null}
 
-					<div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-3 max-[359px]:gap-x-1 pt-2 sm:pt-3.5">
+					<div onPointerEnter={onActionsEnter} onPointerLeave={onActionsLeave} onFocus={onActionsEnter} className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-3 max-[359px]:gap-x-1 pt-2 sm:pt-3.5">
 						<p className="flex flex-col whitespace-nowrap tabular-nums sm:col-span-2 sm:flex-row sm:items-baseline sm:gap-2.5">
 							<span className="order-2 text-[1.2rem] max-[359px]:text-base font-black leading-none tracking-[-0.02em] sm:order-1 sm:text-2xl lg:text-[1.75rem]">{formatPEN(price)}</span>
 							{previousPrice ? (
