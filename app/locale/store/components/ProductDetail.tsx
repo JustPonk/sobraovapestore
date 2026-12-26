@@ -26,6 +26,8 @@ interface ProductDetailProps {
 	combos: StoreCombo[]
 	/** Productos con los que se usa (por ejemplo, la batería de un pod). */
 	partners: StoreComboComponent[]
+	/** Sabor con el que se abre la ficha (llega de una búsqueda). */
+	initialVariantId?: string
 }
 
 function SectionTitle({ label }: { label: string }) {
@@ -37,9 +39,10 @@ function SectionTitle({ label }: { label: string }) {
 	)
 }
 
-export default function ProductDetail({ product, combos, partners }: ProductDetailProps) {
+export default function ProductDetail({ product, combos, partners, initialVariantId }: ProductDetailProps) {
 	const router = useRouter()
 	const [variantId, setVariantId] = useState(() => {
+		if (product.variants.some((v) => v.id === initialVariantId)) return initialVariantId
 		const inStock = product.variants.find((v) => v.stockAvailable > 0)
 		const initial = (product.variant?.stockAvailable ?? 0) > 0 ? product.variant : (inStock ?? product.variant)
 		return initial?.id ?? ''

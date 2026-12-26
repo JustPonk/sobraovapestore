@@ -1,4 +1,6 @@
 import { getStoreProducts } from '@/app/locale/store/data'
+import { productSearchDoc } from '@/app/locale/store/searchDoc'
+import { searchCatalog } from '@/utils/smartSearch'
 
 const MAX_QUERY_LENGTH = 80
 const MAX_RESULTS = 12
@@ -15,15 +17,8 @@ function normalizeQuery(value: string | null | undefined) {
 export async function searchPublicCatalog(rawQuery?: string | null) {
 	const query = normalizeQuery(rawQuery)
 	const products = await getStoreProducts()
-	const results = products
-		.filter((product) => {
-			if (!query) return true
-			const searchable = [product.name, product.brandName, product.categoryName, ...product.tagNames]
-				.filter(Boolean)
-				.join(' ')
-				.toLocaleLowerCase('es-PE')
-			return searchable.includes(query)
-		})
+	const found = query ? searchCatalog(products, query, productSearchDoc).map(({ item }) => item) : products
+	const results = found
 		.slice(0, MAX_RESULTS)
 		.map((product) => ({
 			name: [product.brandName, product.name].filter(Boolean).join(' - '),
