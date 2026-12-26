@@ -18,7 +18,7 @@ export function sendOrderPush(order: { id: string; order_number: string; total: 
 	return sendStaffPush(
 		{
 			title: `Nuevo pedido · ${formatPEN(order.total)}`,
-			body: `${order.order_number}. Verifica el Yape antes de 2 horas.`,
+			body: `${order.order_number}. Tiene 2 horas para pagar; te avisamos cuando lo haga.`,
 			tag: order.id,
 			url: `/pedidos/${order.id}`,
 		},

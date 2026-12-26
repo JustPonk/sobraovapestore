@@ -37,6 +37,7 @@ type OrderRow = {
 	coupon_code: string | null
 	contact_address_line: string | null
 	contact_district: string | null
+	payments: { reported_at: string | null }[]
 }
 
 type OrderItemRow = {
@@ -78,7 +79,7 @@ export default async function MisComprasPage({
 	const ordersResult = await admin
 		.from('orders')
 		.select(
-			'id, order_number, status, subtotal, discount_total, shipping_total, total, created_at, notes, coupon_code, contact_address_line, contact_district'
+			'id, order_number, status, subtotal, discount_total, shipping_total, total, created_at, notes, coupon_code, contact_address_line, contact_district, payments(reported_at)'
 		)
 		.eq('user_id', user.id)
 		.order('created_at', { ascending: false })
@@ -140,6 +141,7 @@ export default async function MisComprasPage({
 		// Sin dirección guardada = el cliente eligió recojo en tienda.
 		isDelivery: Boolean(order.contact_address_line),
 		deliveryDistrict: order.contact_district,
+		paymentReported: order.payments.some((payment) => payment.reported_at),
 		items: itemsByOrder.get(order.id) ?? [],
 	}))
 	const spent = orders
