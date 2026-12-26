@@ -1,276 +1,194 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import LegalPage, { type LegalSection } from '@/app/components/legal/LegalPage'
+import { getBusinessIdentity } from '@/utils/business'
+import { PAY_HOURS, REVIEW_HOURS } from '@/utils/checkout'
 import { pageMetadata } from '@/utils/seo'
-import { FREE_SHIPPING_FROM } from '@/utils/shipping'
+import { FREE_SHIPPING_FROM, SHIPPING_LIMA, SHIPPING_PROVINCE } from '@/utils/shipping'
 
-import Footer from '@/app/components/footer/footer'
-import Navbar from '@/app/components/navbar/navbar'
-import {
-	storefrontFrameClass,
-	storefrontSectionEyebrowClass,
-	storefrontSectionTitleClass,
-	storefrontSectionTitleWrapClass,
-} from '@/app/locale/store/storeStyles'
+export const revalidate = 3600
 
 export const metadata: Metadata = pageMetadata({
 	title: 'Términos y Condiciones',
-	description:
-		'Términos y condiciones generales de compra, envío, cambios, devoluciones y métodos de pago en Sobrao Vape Store.',
+	description: 'Cómo comprar, pagar con Yape, recibir tu pedido y pedir un cambio o devolución en Sobrao Vape Store.',
 	path: '/terminos-y-condiciones',
 })
 
-const HIGHLIGHT_CARD =
-	'rounded-3xl border border-white/60 bg-white/80 p-6 shadow-[0_10px_40px_-12px_rgba(31,42,155,0.15)] backdrop-blur-sm sm:p-8'
+export default async function TermsPage() {
+	const business = await getBusinessIdentity()
 
-const H2 =
-	'mt-10 mb-4 text-2xl font-black uppercase tracking-[0.02em] text-[#1f2a9b] sm:text-3xl'
+	const sections: LegalSection[] = [
+		{
+			id: 'quienes-somos',
+			title: 'Quiénes somos',
+			body: (
+				<>
+					<p>
+						Esta tienda es de <strong>{business.name}</strong>
+						{business.ruc ? `, con RUC ${business.ruc}` : ''}, {business.address}. Vendemos por internet productos de vapeo para adultos.
+					</p>
+					<p>
+						Al marcar la casilla durante tu compra aceptas estos términos. También conviene que leas la{' '}
+						<Link href="/politica-de-privacidad">Política de Privacidad</Link>.
+					</p>
+				</>
+			),
+		},
+		{
+			id: 'mayores-de-edad',
+			title: 'Solo para mayores de 18',
+			body: (
+				<>
+					<p>
+						<strong>Está prohibida la venta a menores de 18 años.</strong> Al comprar declaras que ya los cumpliste. Muchos de nuestros productos contienen
+						nicotina, una sustancia adictiva.
+					</p>
+					<p>Podemos pedirte un documento de identidad antes de enviar el pedido. Si no podemos confirmar tu edad, lo cancelamos y te devolvemos lo que hayas pagado.</p>
+				</>
+			),
+		},
+		{
+			id: 'precios-stock',
+			title: 'Precios y stock',
+			body: (
+				<ul>
+					<li>Los precios están en soles e incluyen impuestos. El envío va aparte.</li>
+					<li>El precio que vale es el que ves al generar tu pedido. Si después cambia en la tienda, el tuyo se mantiene.</li>
+					<li>Si un producto que ya pagaste no estuviera disponible, eliges: otro equivalente, saldo a favor o la devolución completa de tu dinero.</li>
+				</ul>
+			),
+		},
+		{
+			id: 'pagos',
+			title: 'Cómo comprar y pagar',
+			body: (
+				<>
+					<p>Por ahora se paga con <strong>Yape</strong>.</p>
+					<ol>
+						<li>Eliges tus productos y completas tus datos de entrega.</li>
+						<li>
+							Generas el pedido. Lo guardamos <strong>{PAY_HOURS} horas</strong> para que pagues.
+						</li>
+						<li>Yapeas el monto exacto con el QR o el número que ves en tu pedido.</li>
+						<li>Tocas «Ya pagué». No necesitas enviar ninguna captura.</li>
+						<li>
+							Una persona del equipo revisa que el pago haya llegado, en un máximo de <strong>{REVIEW_HOURS} horas</strong>, y confirma tu pedido.
+						</li>
+					</ol>
+					<h3>Si el pago no se confirma</h3>
+					<ul>
+						<li>Si en {PAY_HOURS} horas no nos avisas que pagaste, el pedido se cancela solo y los productos vuelven a la tienda.</li>
+						<li>Si el dinero no llegó o el monto no coincide, no podremos confirmar el pago y te contactaremos.</li>
+						<li>Si tu pedido se canceló y ya habías pagado, escríbenos con tu número de pedido para resolverlo.</li>
+					</ul>
+				</>
+			),
+		},
+		{
+			id: 'envios-entregas',
+			title: 'Envíos y entregas',
+			body: (
+				<>
+					<p>Enviamos a todo el Perú con Shalom. El envío se paga aparte del pedido y lo coordinamos contigo.</p>
+					<dl className="grid gap-px overflow-hidden rounded-2xl border border-[#2b1f97]/15 bg-[#2b1f97]/15 sm:grid-cols-3">
+						{[
+							['Departamento de Lima', `S/ ${SHIPPING_LIMA}`],
+							['Resto del Perú', `S/ ${SHIPPING_PROVINCE}`],
+							[`Desde S/ ${FREE_SHIPPING_FROM} en productos`, 'Gratis'],
+						].map(([place, cost]) => (
+							<div key={place} className="bg-white p-4">
+								<dt className="text-[0.95rem] leading-snug">{place}</dt>
+								<dd className="mt-1 text-xl font-black text-[#2b1f97]">{cost}</dd>
+							</div>
+						))}
+					</dl>
+					<p>Para el envío gratis cuenta el total de productos con las ofertas ya aplicadas y antes de usar un cupón.</p>
+					<h3>Cuánto demora</h3>
+					<p>
+						Contando desde que despachamos: <strong>24 a 72 horas hábiles</strong> en Lima Metropolitana y <strong>3 a 7 días hábiles</strong> en provincias. Son tiempos
+						estimados. Si hay un retraso, hacemos el seguimiento y te mantenemos al tanto.
+					</p>
+					<h3>Al recibirlo</h3>
+					<ul>
+						<li>Revisa el paquete. Si llega golpeado o abierto, toma fotos y avísanos cuanto antes.</li>
+						<li>Revisa bien tu dirección antes de generar el pedido. Si el paquete regresa porque estaba mal escrita o no había quien lo reciba, el nuevo envío lo pagas tú.</li>
+					</ul>
+				</>
+			),
+		},
+		{
+			id: 'cambios-devoluciones',
+			title: 'Cambios y devoluciones',
+			body: (
+				<>
+					<h3>Si llegó con una falla o no es lo que pediste</h3>
+					<p>
+						Escríbenos con tu número de pedido y fotos o un video. Si puedes, hazlo en las primeras <strong>48 horas hábiles</strong>: así lo resolvemos más rápido. Puedes
+						pedir la reparación, el cambio o la devolución de tu dinero, y nosotros pagamos el envío de regreso.
+					</p>
+					<p>Esto vale también para productos en oferta, aunque ya los hayas abierto o no tengas la caja.</p>
+					<h3>Si cambiaste de opinión</h3>
+					<p>
+						Tienes <strong>7 días</strong> desde que lo recibes. Como son productos de uso personal, los aceptamos solo si no los abriste ni los usaste. En este caso el envío de
+						regreso lo pagas tú.
+					</p>
+				</>
+			),
+		},
+		{
+			id: 'cancelaciones',
+			title: 'Cancelar un pedido',
+			body: (
+				<ul>
+					<li>Puedes cancelarlo sin costo mientras no lo hayamos despachado.</li>
+					<li>
+						Si ya habías pagado, te devolvemos el dinero por el mismo medio en un máximo de <strong>10 días hábiles</strong>.
+					</li>
+					<li>Podemos cancelar un pedido si detectamos fraude o datos falsos.</li>
+				</ul>
+			),
+		},
+		{
+			id: 'reclamos',
+			title: 'Reclamos',
+			body: (
+				<>
+					<p>
+						Escríbenos por WhatsApp al <a href="https://wa.me/51960714471" target="_blank" rel="noreferrer">960 714 471</a> o a{' '}
+						<a href="mailto:admin@sobraostore.com">admin@sobraostore.com</a>. También tienes nuestro{' '}
+						<Link href="/libro-de-reclamaciones">Libro de Reclamaciones</Link>, que respondemos en un máximo de 15 días hábiles.
+					</p>
+					<p>Usarlo no te impide acudir a Indecopi.</p>
+				</>
+			),
+		},
+		{
+			id: 'otros',
+			title: 'Contenido, cambios y ley',
+			body: (
+				<ul>
+					<li>Los logos, fotos, textos y diseños de esta web son de Sobrao o de sus marcas. Para usarlos necesitas permiso por escrito.</li>
+					<li>Si cambiamos estos términos, publicamos aquí la nueva versión. A tu compra se le aplica la que estaba vigente cuando generaste el pedido.</li>
+					<li>Se aplican las leyes del Perú, incluido el Código de Protección y Defensa del Consumidor. Nada de lo escrito aquí reduce los derechos que te da la ley.</li>
+				</ul>
+			),
+		},
+	]
 
-const H3 = 'mt-6 mb-2 text-lg font-bold text-slate-900'
-
-const P = 'mb-3 text-slate-700 leading-relaxed'
-
-const UL = 'mb-4 list-disc space-y-2 pl-6 text-slate-700'
-const LI = 'leading-relaxed'
-
-export default function TermsPage() {
 	return (
-		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(143,104,255,0.16),transparent_28%),linear-gradient(180deg,#f9f8ff_0%,#f5f3ff_40%,#ffffff_100%)] text-slate-900">
-			<div className="fixed inset-x-0 top-0 z-[60]">
-				<Navbar />
-			</div>
-
-			<main className="pt-28 sm:pt-32">
-				<section className={`${storefrontFrameClass} space-y-8 py-10 sm:space-y-10 sm:py-14`}>
-					<div className={storefrontSectionTitleWrapClass}>
-						<p className={storefrontSectionEyebrowClass}>Información legal</p>
-						<h1 className={storefrontSectionTitleClass}>★ Términos y Condiciones ★</h1>
-						<p className="max-w-3xl text-base text-slate-600 sm:text-lg">
-							Última actualización: {new Date().toLocaleDateString('es-PE', {
-								day: '2-digit',
-								month: 'long',
-								year: 'numeric',
-							})}
-						</p>
-					</div>
-
-					<div className={`${HIGHLIGHT_CARD} space-y-6`}>
-						<p className="rounded-2xl bg-[#1f2a9b]/5 p-5 text-[#1f2a9b] border border-[#1f2a9b]/10 font-medium leading-relaxed">
-							Al marcar la casilla de aceptación durante el proceso de compra, confirmas que
-							has leído, comprendido y aceptas íntegramente los presentes Términos y
-							Condiciones, así como la Política de Privacidad de Sobrao Vape Store.
-						</p>
-
-						<h2 className={H2}>1. Identidad del proveedor</h2>
-						<p className={P}>
-							<strong>Sobrao Vape Store</strong> (en adelante, <em>«nosotros»</em> o{' '}
-							<em>«la tienda»</em>) es una tienda especializada en productos para vapeo
-							adultos. Operamos a través de la plataforma web y canales oficiales de atención.
-							Para cualquier consulta, contáctanos a través de WhatsApp, correo electrónico o
-							nuestras redes sociales oficiales.
-						</p>
-
-						<h2 className={H2}>2. Condición de usuario mayor de edad</h2>
-						<p className={P}>
-							<strong>ADVERTENCIA EXCLUSIVA PARA MAYORES DE EDAD:</strong> Los productos de
-							esta tienda están destinados ÚNICAMENTE a personas mayores de 18 años o la
-							mayoría de edad aplicable en tu jurisdicción. Al realizar una compra declaras
-							bajo juramento que cumples con este requisito.
-						</p>
-						<p className={P}>
-							Nos reservamos el derecho de solicitar documento de identidad que acredite la
-							edad del comprador antes de confirmar el despacho, así como de cancelar el
-							pedido si no es posible verificarla.
-						</p>
-
-						<h2 className={H2}>3. Productos, precios y disponibilidad</h2>
-						<ul className={UL}>
-							<li className={LI}>
-								Todos los precios mostrados en la tienda están expresados en{' '}
-								<strong>Soles Peruanos (PEN)</strong> e incluyen todos los impuestos
-								aplicables, salvo indicación expresa en contrario.
-							</li>
-							<li className={LI}>
-								Los costos de envío son calculados y mostrados antes de finalizar la compra
-								según distrito, provincia o departamento de entrega.
-							</li>
-							<li className={LI}>
-								La disponibilidad de stock se actualiza en tiempo real; sin embargo, en casos
-								excepcionales de desajuste de inventario, te notificaremos y ofreceremos
-								cambio por variante equivalente, devolución íntegra o crédito a favor.
-							</li>
-							<li className={LI}>
-								Nos reservamos el derecho de modificar precios, promociones y especificaciones
-								de productos sin previo aviso, siempre que no afecte pedidos ya confirmados.
-							</li>
-						</ul>
-
-						<h2 id="pagos" className={H2}>4. Proceso de compra y método de pago (Yape)</h2>
-						<p className={P}>
-							Actualmente aceptamos como método de pago principal <strong>Yape</strong>. El
-							proceso de compra es el siguiente:
-						</p>
-						<ol className="list-decimal space-y-2 pl-6 text-slate-700 mb-4">
-							<li className={LI}>Seleccionas productos y avanzas al checkout.</li>
-							<li className={LI}>
-								Ingresas tus datos de contacto, dirección de envío y aceptas los términos.
-							</li>
-							<li className={LI}>
-								Generas el pedido: el sistema reserva el stock y muestra la cuenta Yape para
-								que realices la transferencia.
-							</li>
-							<li className={LI}>
-								Adjunta tu comprobante de pago Yape con el número de operación correcto.
-							</li>
-							<li className={LI}>
-								Nuestro equipo <strong>verifica manualmente</strong> el comprobante y aprueba
-								o rechaza el pago, usualmente en pocos minutos durante horario de atención.
-							</li>
-						</ol>
-
-						<h3 className={H3}>4.1 Pago rechazado o no verificado</h3>
-						<ul className={UL}>
-							<li className={LI}>
-								Si el comprobante no corresponde al monto, número de operación es ilegible,
-								duplicado o pertenece a otra operación, el pago será marcado como{' '}
-								<strong>rechazado</strong> y te contactaremos para subsanarlo.
-							</li>
-							<li className={LI}>
-								Si después de <strong>24 horas hábiles</strong> no recibimos comprobante
-								válido, el pedido será cancelado automáticamente y el stock reservado
-								liberado.
-							</li>
-							<li className={LI}>
-								No liberamos stock ni realizamos despacho sin aprobación escrita del pago
-								por parte de nuestro equipo.
-							</li>
-						</ul>
-
-						<h2 id="envios-entregas" className={H2}>5. Envíos y entregas</h2>
-						<ul className={UL}>
-							<li className={LI}>
-								Realizamos envíos a nivel nacional (Perú) a través de courier autorizado.
-							</li>
-							<li className={LI}>
-								<strong>Envío gratis</strong> en todo pedido desde S/ {FREE_SHIPPING_FROM} en productos,
-								con las ofertas de la tienda ya aplicadas y antes de usar un cupón.
-							</li>
-							<li className={LI}>
-								Los <strong>tiempos de entrega estimados</strong> son orientativos y se
-								cuentan a partir del despacho: Lima Metropolitana 24-72 h hábiles; Provincias
-								3-7 días hábiles.
-							</li>
-							<li className={LI}>
-								Los retrasos imputables al courier, movilizaciones, paros, desastres
-								naturales u otras causas de fuerza mayor no son responsabilidad de la
-								tienda; en esos casos hacemos seguimiento activo y mantenemos comunicación
-								con el cliente.
-							</li>
-							<li className={LI}>
-								<strong>Dirección errada:</strong> es responsabilidad del comprador verificar
-								la dirección antes de confirmar. Si el courier retorna el paquete por
-								dirección incorrecta o destinatario no encontrado, el costo de re-envío corre
-								por cuenta del cliente.
-							</li>
-							<li className={LI}>
-								Al momento de la recepción, <strong>revisa el paquete IN SITU frente al
-								repartidor</strong>. Si el embalaje presenta golpes, rasgaduras o apertura
-								evidente, marca «recepción observada» o rechaza la entrega. Después de la
-								firma no se aceptan reclamos por daños de transporte.
-							</li>
-						</ul>
-
-						<h2 id="cambios-devoluciones" className={H2}>6. Cambios, devoluciones y garantía</h2>
-						<h3 className={H3}>6.1 Derecho de desistimiento (Código de Defensa del Consumidor)</h3>
-						<p className={P}>
-							Tienes derecho a desistir de la compra dentro de los <strong>7 días
-							naturales</strong> siguientes a la recepción, siempre que el producto se
-							encuentre en perfecto estado, sin uso, con empaque original y sellos de
-							fábrica intactos. El costo de retorno corre por cuenta del cliente.
-						</p>
-
-						<h3 className={H3}>6.2 Productos defectuosos</h3>
-						<p className={P}>
-							Si recibes un producto con falla de fábrica notifícanos dentro de las{' '}
-							<strong>primeras 48 horas hábiles</strong> posteriores a la recepción con
-							fotos, video del defecto y número de pedido. Evaluamos el caso y procedemos
-							según corresponda: reemplazo, cambio por valor equivalente o devolución íntegra
-							incluyendo costo de envío de retorno.
-						</p>
-
-						<h3 className={H3}>6.3 Exclusiones</h3>
-						<p className={P}>
-							NO se aceptan cambios ni devoluciones en los siguientes supuestos por ser
-							productos de consumo personal sellados: líquidos (e-juices), pods sellados,
-							resistencias (coils), algodones y accesorios desechables una vez abiertos,
-							salvo falla de fábrica comprobada.
-						</p>
-
-						<h2 className={H2}>7. Cancelaciones</h2>
-						<ul className={UL}>
-							<li className={LI}>
-								Puedes solicitar la cancelación de tu pedido <strong>antes de que haya sido
-								despachado</strong> sin penalización.
-							</li>
-							<li className={LI}>
-								Si el pago ya fue aprobado, el reembolso se procesa en un plazo de hasta{' '}
-								<strong>10 días hábiles</strong> a través del mismo medio de pago.
-							</li>
-							<li className={LI}>
-								Nos reservamos el derecho de cancelar pedidos con indicios de fraude, uso de
-								datos falsos o violación de estos términos.
-							</li>
-						</ul>
-
-						<h2 className={H2}>8. Propiedad intelectual</h2>
-						<p className={P}>
-							Todos los logos, nombres comerciales, fotografías de productos, descripciones,
-							diseños y demás contenidos del sitio web son propiedad exclusiva de Sobrao
-							Vape Store o de sus licenciantes. Queda estrictamente prohibida su reproducción
-							total o parcial sin autorización escrita previa.
-						</p>
-
-						<h2 className={H2}>9. Atención al cliente y reclamaciones</h2>
-						<p className={P}>
-							Canales oficiales de atención: WhatsApp oficial visible en la web, correo de
-							contacto registrado, redes sociales oficiales y mensaje interno tras haber
-							iniciado sesión en la plataforma. También puedes registrar un reclamo o una queja en
-							nuestro{' '}
-							<Link href="/libro-de-reclamaciones" className="font-bold text-[#1f2a9b]! underline!">Libro de Reclamaciones virtual</Link>.
-							Respondemos en un plazo máximo de 15 días hábiles.
-						</p>
-
-						<h2 className={H2}>10. Modificación de los términos</h2>
-						<p className={P}>
-							Nos reservamos el derecho de actualizar estos Términos y Condiciones en
-							cualquier momento. Cualquier modificación entrará en vigor desde su publicación
-							en esta página. Las compras realizadas con anterioridad se rigen por la versión
-							vigente al momento de la confirmación del pedido.
-						</p>
-
-						<h2 className={H2}>11. Jurisdicción y ley aplicable</h2>
-						<p className={P}>
-							Estos Términos y Condiciones se rigen por las leyes de la República del Perú.
-							Cualquier controversia que no pueda ser resuelta de manera amistosa será
-							sometida a las autoridades competentes del domicilio del proveedor, sin
-							perjuicio de las disposiciones imperativas del Código de Defensa del
-							Consumidor.
-						</p>
-
-						<div className="mt-10 rounded-2xl bg-gradient-to-r from-[#1f2a9b]/10 via-amber-400/10 to-emerald-500/10 p-6 text-[#1f2a9b] border border-white/70">
-							<p className="font-black mb-2 text-lg">📌 Resumen rápido para tu compra</p>
-							<ul className="list-disc pl-6 space-y-1 text-sm">
-								<li>✅ +18 años solo · Pago Yape verificación manual</li>
-								<li>✅ Stock reservado al generar pedido · Cancelación si no pagas en 24h</li>
-								<li>✅ Revisa paquete frente al repartidor antes de firmar</li>
-								<li>✅ 7 días para desistimiento · 48h reportar fallas de fábrica</li>
-							</ul>
-						</div>
-					</div>
-				</section>
-			</main>
-
-			<Footer />
-		</div>
+		<LegalPage
+			path="/terminos-y-condiciones"
+			title="Términos y Condiciones"
+			updated="25 de diciembre de 2026"
+			intro="Las reglas de tu compra, explicadas sin vueltas: cómo pagas, cuándo llega y qué hacer si algo sale mal."
+			summary={[
+				{ title: 'Solo para mayores de 18', text: 'Podemos pedirte un documento antes de enviar.' },
+				{ title: `${PAY_HOURS} horas para pagar`, text: 'Yapeas el monto exacto y tocas «Ya pagué».' },
+				{ title: `Envío gratis desde S/ ${FREE_SHIPPING_FROM}`, text: `Si no, S/ ${SHIPPING_LIMA} en Lima y S/ ${SHIPPING_PROVINCE} al resto del Perú, aparte del pedido.` },
+				{ title: '¿Llegó con falla?', text: 'Lo reparamos, lo cambiamos o te devolvemos el dinero.' },
+			]}
+			sections={sections}
+		/>
 	)
 }
