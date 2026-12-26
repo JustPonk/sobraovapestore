@@ -25,12 +25,12 @@ export const FAQ: Array<{ question: string; answer: string; to: Destination }> =
 	},
 	{
 		question: '¿Cómo pago?',
-		answer: 'Con Yape. Al generar tu pedido ves la cuenta y el QR, pagas el monto exacto y adjuntas tu comprobante. Nuestro equipo lo revisa y confirma tu pago.',
+		answer: 'Con Yape. Generas tu pedido y lo guardamos 2 horas. Ahí ves el QR, el número y el monto exacto. Cuando pagues, toca «Ya pagué» y nuestro equipo lo confirma.',
 		to: { href: '/terminos-y-condiciones#pagos', target: '#pagos' },
 	},
 	{
 		question: '¿Puedo cambiar o devolver?',
-		answer: 'Tienes 7 días desde que lo recibes si está sin uso, con su empaque y sellos intactos. Si llegó con falla de fábrica, avísanos dentro de las primeras 48 horas hábiles con fotos y video.',
+		answer: 'Si llegó con falla, escríbenos con fotos o video, de preferencia en las primeras 48 horas hábiles: lo reparamos, lo cambiamos o te devolvemos el dinero. Si cambiaste de opinión, tienes 7 días y debe estar sin abrir ni usar.',
 		to: { href: '/terminos-y-condiciones#cambios-devoluciones', target: '#cambios-devoluciones' },
 	},
 ]
@@ -46,7 +46,7 @@ export const buyingSteps = (href?: string): TourStep[] => [
 	{ href, target: '[data-tour="sabores"]', text: 'Aquí eliges el sabor. Los agotados salen marcados y no se pueden escoger.' },
 	{ href, target: '[data-tour="comprar"]', text: '«Agregar al carrito» lo guarda para que sigas mirando. «Comprar ahora» te lleva directo a tu carrito.' },
 	{ target: 'a[href="/carrito"]', text: 'Lo que agregues queda aquí, en tu carrito. Desde ahí pones tus datos y generas el pedido.' },
-	{ text: 'Al final pagas con Yape: verás el QR y el monto exacto, y adjuntas tu comprobante. ¡Y listo! Nosotros lo revisamos y preparamos tu envío.' },
+	{ text: 'Al final pagas con Yape: verás el QR, el número y el monto exacto. Tocas «Ya pagué» y listo: nosotros lo revisamos y preparamos tu envío.' },
 ]
 
 /** Paseo completo por la tienda. */

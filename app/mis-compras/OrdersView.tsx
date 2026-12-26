@@ -35,6 +35,8 @@ export type OrderView = {
 	/** null = recojo en tienda (el pedido no guarda dirección). */
 	deliveryDistrict: string | null
 	isDelivery: boolean
+	/** El cliente ya avisó que pagó. */
+	paymentReported: boolean
 	items: OrderItemView[]
 }
 
@@ -52,6 +54,7 @@ type Props = {
 /* ---------- estados ---------- */
 
 const statusLabels: Record<string, string> = {
+	unpaid: 'Falta pagar',
 	pending: 'Verificando pago',
 	paid: 'Pago confirmado',
 	processing: 'En preparación',
@@ -62,6 +65,7 @@ const statusLabels: Record<string, string> = {
 }
 
 const statusClasses: Record<string, string> = {
+	unpaid: 'bg-rose-100 text-rose-800',
 	pending: 'bg-amber-100 text-amber-800',
 	paid: 'bg-sky-100 text-sky-800',
 	processing: 'bg-violet-100 text-violet-800',
@@ -90,7 +94,7 @@ export function matchesFilter(status: string, filter: OrdersFilter) {
 
 /* ---------- seguimiento del pedido ---------- */
 
-function OrderProgress({ status, isDelivery }: { status: string; isDelivery: boolean }) {
+function OrderProgress({ id, status, isDelivery, unpaid }: { id: string; status: string; isDelivery: boolean; unpaid: boolean }) {
 	if (status === 'cancelled' || status === 'refunded') {
 		return (
 			<p className="mt-5 flex items-center gap-2 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
@@ -142,7 +146,12 @@ function OrderProgress({ status, isDelivery }: { status: string; isDelivery: boo
 					)
 				})}
 			</ol>
-			{status === 'pending' ? (
+			{unpaid ? (
+				<div className="mt-4 flex flex-col gap-3 rounded-xl bg-[#f1efff] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+					<p className="text-sm font-semibold text-[#0e0c33]">Falta tu pago. Lo guardamos por 2 horas desde que lo generaste.</p>
+					<Link href={`/pedido/${id}`} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#2b1f97] px-5 font-bold text-white! transition hover:bg-[#0e0c33]">Pagar con Yape</Link>
+				</div>
+			) : status === 'pending' ? (
 				<p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
 					Estamos verificando tu pago con Yape. Te avisaremos cuando se confirme.
 				</p>
@@ -154,6 +163,8 @@ function OrderProgress({ status, isDelivery }: { status: string; isDelivery: boo
 /* ---------- tarjeta de pedido ---------- */
 
 function OrderCard({ order, whatsapp }: { order: OrderView; whatsapp: string }) {
+	const unpaid = order.status === 'pending' && !order.paymentReported
+	const badge = unpaid ? 'unpaid' : order.status
 	const units = order.items.reduce((sum, item) => sum + item.quantity, 0)
 	const helpHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(
 		`Hola Sobrao, tengo una consulta sobre mi pedido ${order.number}.`
@@ -169,14 +180,14 @@ function OrderCard({ order, whatsapp }: { order: OrderView; whatsapp: string }) 
 				</div>
 				<span
 					className={`inline-flex rounded-full px-3 py-1 text-[0.68rem] font-black uppercase tracking-[0.08em] ${
-						statusClasses[order.status] ?? statusClasses.pending
+						statusClasses[badge] ?? statusClasses.pending
 					}`}
 				>
-					{statusLabels[order.status] ?? 'Verificando pago'}
+					{statusLabels[badge] ?? 'Verificando pago'}
 				</span>
 			</header>
 
-			<OrderProgress status={order.status} isDelivery={order.isDelivery} />
+			<OrderProgress id={order.id} status={order.status} isDelivery={order.isDelivery} unpaid={unpaid} />
 
 			{order.items.length ? (
 				<ul className="mt-5 divide-y divide-indigo-50 border-t border-indigo-50">

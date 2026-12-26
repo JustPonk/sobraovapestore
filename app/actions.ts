@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 
 import { getComboComponentPrices } from '@/app/locale/store/data'
 import { logAudit } from '@/utils/audit/log'
+import { isValidEmail, nextOrderNumber, normalizePhone, orderPrefix, PAY_HOURS } from '@/utils/checkout'
 import { sendOrderEmails } from '@/utils/email/orderEmails'
 import { sendOrderPush } from '@/utils/push/orderPush'
 import { freeShipping, FREE_SHIPPING_NOTE } from '@/utils/shipping'
@@ -1211,14 +1212,6 @@ const MIN_SECONDS_BETWEEN_GUEST_ORDERS = 180
 // Tope de pedidos sin pago verificado creados en las últimas 2 horas (toda la tienda).
 // Evita que un script aparte todo el stock con pedidos falsos.
 const MAX_OPEN_UNPAID_ORDERS = 15
-const UNPAID_ORDER_TTL_HOURS = 2
-
-function isValidEmail(value: string | null | undefined): boolean {
-	const v = (value ?? '').trim()
-	if (!v) return false
-	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return false
-	return v.length <= 254
-}
 
 async function verifyCaptchaOrSkip(
 	token: string | null | undefined,
@@ -1323,7 +1316,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		}
 	}
 
-	const openSince = new Date(now.getTime() - UNPAID_ORDER_TTL_HOURS * 60 * 60 * 1000).toISOString()
+	const openSince = new Date(now.getTime() - PAY_HOURS * 60 * 60 * 1000).toISOString()
 	const openUnpaid = ((await admin
 		.from('orders')
 		.select('id', { count: 'exact', head: true })
@@ -1505,8 +1498,8 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		const province = addr.province.trim()
 		const district = addr.district.trim()
 		const payload = {
-			// userId may be null for guest checkouts; migration 29 makes user_id nullable
-			user_id: userId,
+			// Es la copia del pedido. Las direcciones de la cuenta se guardan aparte, si el cliente lo pide.
+			user_id: null,
 			recipient_name,
 			recipient_phone,
 			address_line,
@@ -1529,7 +1522,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 
 	if (input.address_mode === 'new' && input.address_new) {
 		if (!input.address_new.full_name.trim()) return { ok: false, message: 'Falta el nombre completo de recepción.' }
-		if (!input.address_new.phone.trim()) return { ok: false, message: 'Falta el teléfono de contacto.' }
+		if (!normalizePhone(input.address_new.phone)) return { ok: false, message: 'Revisa tu celular: debe tener 9 dígitos y empezar con 9.' }
 		if (!input.address_new.department.trim() || !input.address_new.province.trim() || !input.address_new.district.trim()) {
 			return { ok: false, message: 'Falta ubigeo: departamento / provincia / distrito.' }
 		}
@@ -1588,7 +1581,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		)
 	} else if (input.address_mode === 'guest' && input.address_new) {
 		if (!input.address_new.full_name.trim()) return { ok: false, message: 'Falta el nombre completo de recepción.' }
-		if (!input.address_new.phone.trim()) return { ok: false, message: 'Falta el teléfono de contacto.' }
+		if (!normalizePhone(input.address_new.phone)) return { ok: false, message: 'Revisa tu celular: debe tener 9 dígitos y empezar con 9.' }
 		if (!input.address_new.department.trim() || !input.address_new.province.trim() || !input.address_new.district.trim()) {
 			return { ok: false, message: 'Falta ubigeo: departamento / provincia / distrito.' }
 		}
@@ -1624,19 +1617,19 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 
 	const addressSnapshot = addressSnapshotLines.join(' | ')
 
-	const ymd = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`
-	const seqCount = ((await admin
-		.from('orders')
-		.select('id', { count: 'exact', head: true })
-		.gte('created_at', new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString())
-		.lt(
-			'created_at',
-			new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999)).toISOString()
-		)) as unknown as { count: number | null }).count ?? 0
-	const seq = String(seqCount + 1).padStart(5, '0')
-	const finalOrderNumber = `SV-${ymd}-${seq}`
+	const prefix = orderPrefix(now)
+	const newOrderNumber = async () => {
+		const { data } = await admin
+			.from('orders')
+			.select('order_number')
+			.like('order_number', `${prefix}%`)
+			.order('order_number', { ascending: false })
+			.limit(1)
+			.maybeSingle()
+		return nextOrderNumber(prefix, data?.order_number)
+	}
 
-	const reservationsDue = new Date(now.getTime() + UNPAID_ORDER_TTL_HOURS * 60 * 60 * 1000).toISOString()
+	const reservationsDue = new Date(now.getTime() + PAY_HOURS * 60 * 60 * 1000).toISOString()
 
 	// BEGIN: atomic-ish block (best-effort atomicity via sequential writes + exception rollback)
 	let createdOrder: {
@@ -1713,7 +1706,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			}
 		}
 		const orderInsPayload: Record<string, unknown> = {
-			order_number: finalOrderNumber,
+			order_number: await newOrderNumber(),
 			user_id: userId,
 			address_id: addressId,
 			status: 'pending',
@@ -1751,13 +1744,19 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 			orderInsPayload.contact_department = contactSnapshot.department || null
 		}
 		// IMPORTANTE ESQUEMA orders: NO EXISTE columna address_snapshot (PGRST204). NO CAMBIAR SIN MIGRACIÓN.
-		const orderIns = (await admin
+		const insertOrder = async () => (await admin
 			.from('orders')
 			.insert(orderInsPayload)
 			.select('id, order_number, total, currency')
 			.single()) as unknown as {
 			data: { id: string; order_number: string; total: number; currency: string } | null
 			error?: { code?: string; message?: string; details?: string; hint?: string } | null
+		}
+		let orderIns = await insertOrder()
+		// Otro pedido tomó el mismo número en ese instante: se usa el siguiente.
+		for (let tries = 0; orderIns.error?.code === '23505' && tries < 3; tries++) {
+			orderInsPayload.order_number = await newOrderNumber()
+			orderIns = await insertOrder()
 		}
 		if (orderIns.error) {
 			console.error('[placeOrderWithYape] STEP 2 PostgREST ERROR (orders insert):', JSON.stringify(orderIns.error))
@@ -1862,8 +1861,8 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 					target_role_id: adminRole.data.id,
 					target_user_id: null,
 					type: 'order_update',
-					title: `Nuevo pedido YAPE pendiente`,
-					message: `Nuevo pedido ${createdOrder.order_number} pendiente de verificar pago Yape — S/ ${shortTotal}.`,
+					title: 'Nuevo pedido por pagar',
+					message: `Pedido ${createdOrder.order_number} por S/ ${shortTotal}. Te avisamos cuando el cliente diga que pagó.`,
 					data: { order_id: createdOrder.id, channel: 'web', kind: 'yape_pending' },
 				})
 			}
@@ -1878,6 +1877,7 @@ export async function placeOrderWithYape(input: PlaceOrderInput): Promise<
 		try {
 			const teamEmails = await getTeamNotificationEmails(admin)
 			await sendOrderEmails({
+				orderId: createdOrder.id,
 				orderNumber: createdOrder.order_number,
 				total: createdOrder.total,
 				currency: createdOrder.currency,

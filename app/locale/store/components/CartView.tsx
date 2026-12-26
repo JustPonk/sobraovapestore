@@ -51,7 +51,7 @@ const EmptyCart: React.FC = () => (
                 </p>
 		<Link
 			href="/tienda"
-			className="mt-2 inline-flex items-center justify-center rounded-[1.1rem] bg-[#1f2a9b] px-7 py-2.5 text-[0.72rem] font-black uppercase tracking-[0.24em] text-white shadow-[0_10px_26px_rgba(31,42,155,0.28)] transition hover:bg-[#2B1F97]"
+			className="mt-2 inline-flex items-center justify-center rounded-[1.1rem] bg-[#1f2a9b] px-7 py-2.5 text-lg font-bold text-white! shadow-[0_10px_26px_rgba(31,42,155,0.28)] transition hover:bg-[#2B1F97]"
 		>
 			Ir a la tienda
 		</Link>
@@ -788,10 +788,10 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 
 							<Link
 								href="/checkout"
-								className={`mt-3 flex w-full items-center justify-center px-6 py-5 text-sm font-black uppercase tracking-[0.24em] text-white transition sm:text-base ${
+								className={`mt-3 flex w-full items-center justify-center min-h-14 rounded-2xl px-6 py-3 text-lg font-bold text-white! transition ${
 									canCheckout
-										? 'bg-[#1f2a9b] hover:bg-[#2B1F97] active:bg-[#2B1F97]'
-										: 'pointer-events-none bg-slate-300 shadow-none'
+										? 'bg-[#2b1f97] hover:bg-[#0e0c33]'
+										: 'pointer-events-none bg-slate-500'
 								}`}
 							>
 								{canCheckout ? (
@@ -803,8 +803,8 @@ export default function CartView({ showBuyNowMessage = false, initialCart }: Car
 								)}
 							</Link>
 
-							<p className="pt-2 text-center text-[0.62rem] font-bold uppercase tracking-[0.2em] text-slate-500 sm:text-[0.66rem]">
-								El total se vuelve a calcular en el servidor antes de generar tu pedido.
+							<p className="pt-2 text-center text-sm leading-snug text-slate-600">
+								Todavía no pagas nada. Sigue con tus datos y pagas con Yape al final.
 							</p>
 						</section>
 					</aside>

@@ -1,37 +1,42 @@
-import { Fragment } from 'react'
+import { Check } from 'lucide-react'
 
-export type PurchaseStep = 'carrito' | 'recojo' | 'completada'
+export type PurchaseStep = 'carrito' | 'datos' | 'revisar' | 'pagar' | 'listo'
 
 const steps: Array<{ id: PurchaseStep; label: string }> = [
 	{ id: 'carrito', label: 'Carrito' },
-	{ id: 'recojo', label: 'Recojo o Delivery' },
-	{ id: 'completada', label: 'Orden completada' },
+	{ id: 'datos', label: 'Tus datos' },
+	{ id: 'revisar', label: 'Revisar' },
+	{ id: 'pagar', label: 'Pagar' },
 ]
 
+/** Guía única de la compra, del carrito al pago. */
 export default function PurchaseSteps({ current }: { current: PurchaseStep }) {
-	const activeIndex = steps.findIndex((step) => step.id === current)
+	const index = steps.findIndex((step) => step.id === current)
+	const active = index < 0 ? steps.length : index
 
 	return (
-		<nav
-			aria-label="Flujo de compra"
-			className="flex w-full items-center justify-center gap-3 text-center text-sm font-semibold sm:gap-4 sm:text-base"
-		>
-			{steps.map((step, index) => (
-				<Fragment key={step.id}>
-					{index > 0 ? <span className="text-slate-300">›</span> : null}
-					<span
-						className={
-							index === activeIndex
-								? 'text-lg font-black uppercase tracking-[0.22em] text-[#111111] sm:text-xl'
-								: index === activeIndex + 1
-									? 'uppercase tracking-[0.18em] text-slate-400 sm:font-bold'
-									: 'uppercase tracking-[0.18em] text-slate-300'
-						}
-					>
-						{step.label}
-					</span>
-				</Fragment>
-			))}
+		<nav aria-label="Pasos de la compra" className="mx-auto w-full max-w-xl">
+			<ol className="grid grid-cols-4">
+				{steps.map((step, i) => {
+					const done = i < active
+					return (
+						<li key={step.id} aria-current={i === active ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
+							{i > 0 ? <span aria-hidden="true" className={`absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2 ${i <= active ? 'bg-[#2b1f97]' : 'bg-[#2b1f97]/15'}`} /> : null}
+							<span
+								className={`relative grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${
+									i <= active ? 'bg-[#2b1f97] text-white' : 'bg-[#e6e3ff] text-[#2b1f97]/70'
+								} ${i === active ? 'ring-4 ring-[#2b1f97]/20' : ''}`}
+							>
+								{done ? <Check aria-hidden="true" className="h-4 w-4" /> : i + 1}
+							</span>
+							<span className={`text-[0.82rem] leading-tight sm:text-[0.95rem] ${i === active ? 'font-black text-[#0e0c33]' : 'font-medium text-[#0e0c33]/70'}`}>
+								{step.label}
+								{done ? <span className="sr-only"> (hecho)</span> : null}
+							</span>
+						</li>
+					)
+				})}
+			</ol>
 		</nav>
 	)
 }
