@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 
 const DURATION = 1900
+/** En celular la escena ocupa toda la pantalla: necesita más tiempo para apreciarse. */
+const TOUCH_DURATION = 2600
+/** Pausa al llegar, para que entren los textos antes de poder seguir. */
+const TOUCH_HOLD = 700
+/** Recorrido del dedo que cuenta como deslizar. */
+const SWIPE = 14
 
 /**
  * Lleva la historia de escena en escena.
- * - Mouse y teclado: un gesto = una escena, con un recorrido suave.
- * - Pantallas táctiles: el dedo manda y el navegador encaja la escena al soltar.
+ * Un gesto = una escena, sea con el mouse, el teclado o el dedo. El recorrido
+ * dura siempre lo mismo: deslizar más rápido no salta ni acelera la animación.
  * Pasada la última escena la página se desplaza con normalidad hasta el pie.
  */
 export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: number, onProgress: (progress: number) => void) {
@@ -47,7 +53,7 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 			root.style.scrollSnapType = 'none'
 			target = goal
 			const start = performance.now()
-			const duration = DURATION * Math.min(1.8, Math.max(1, Math.sqrt(Math.abs(to - from) / step())))
+			const duration = (touch ? TOUCH_DURATION : DURATION) * Math.min(1.8, Math.max(1, Math.sqrt(Math.abs(to - from) / step())))
 			const run = (now: number) => {
 				const t = Math.min(1, (now - start) / duration)
 				const ease = (1 - Math.cos(Math.PI * t)) / 2
@@ -101,7 +107,30 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 			event.preventDefault()
 			goToRef.current(next)
 		}
-		const onTouch = () => target >= 0 && stop()
+		let fromY = 0
+		/** Qué hace el deslizamiento en curso: aún nada, mover la historia o el desplazamiento normal. */
+		let gesture: 'nueva' | 'historia' | 'normal' = 'nueva'
+		const onTouchStart = (event: TouchEvent) => {
+			fromY = event.touches[0].clientY
+			gesture = event.touches.length > 1 ? 'normal' : 'nueva'
+		}
+		const onTouchMove = (event: TouchEvent) => {
+			if (gesture === 'normal' || !event.cancelable) return
+			const moved = fromY - event.touches[0].clientY
+			if (gesture === 'nueva' && target < 0 && performance.now() - endedAt > TOUCH_HOLD) {
+				if (!moved) return
+				const next = nextFrom(moved > 0 ? 1 : -1)
+				if (next === null) {
+					gesture = 'normal'
+					return
+				}
+				if (Math.abs(moved) >= SWIPE) {
+					gesture = 'historia'
+					goToRef.current(next)
+				}
+			} else gesture = 'historia'
+			event.preventDefault()
+		}
 
 		stop()
 		report()
@@ -110,7 +139,8 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 		if (!still) {
 			window.addEventListener('wheel', onWheel, { passive: false })
 			window.addEventListener('keydown', onKey)
-			window.addEventListener('touchstart', onTouch, { passive: true })
+			story.addEventListener('touchstart', onTouchStart, { passive: true })
+			story.addEventListener('touchmove', onTouchMove, { passive: false })
 		}
 		return () => {
 			stop()
@@ -119,7 +149,8 @@ export function useStoryScroll(storyRef: RefObject<HTMLElement | null>, total: n
 			window.removeEventListener('resize', report)
 			window.removeEventListener('wheel', onWheel)
 			window.removeEventListener('keydown', onKey)
-			window.removeEventListener('touchstart', onTouch)
+			story.removeEventListener('touchstart', onTouchStart)
+			story.removeEventListener('touchmove', onTouchMove)
 		}
 	}, [storyRef, total, onProgress])
 
